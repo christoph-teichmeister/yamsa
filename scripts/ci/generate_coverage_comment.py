@@ -31,7 +31,7 @@ class Suite:
 
 
 def parse_suite(label: str, xml_path: str, fail_under: float) -> Suite:
-    root = ET.parse(xml_path).getroot()  # noqa: S314 - parses our own CI-generated coverage.xml, not untrusted input
+    root = ET.parse(xml_path).getroot()  # noqa: S314 - coverage XML produced by our own CI run, not untrusted
 
     classes = [
         ClassCoverage(
