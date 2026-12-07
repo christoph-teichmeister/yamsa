@@ -25,9 +25,11 @@ class TestTemplatesAreCspSafe:
         offenders = []
         for path in self._template_paths():
             content = path.read_text()
-            for pattern in (HX_TRIGGER_FILTER, HX_ON_ATTRIBUTE):
-                if pattern.search(content):
-                    offenders.append(f"{path.relative_to(APPS_DIR)}: {pattern.pattern}")
+            offenders.extend(
+                f"{path.relative_to(APPS_DIR)}: {pattern.pattern}"
+                for pattern in (HX_TRIGGER_FILTER, HX_ON_ATTRIBUTE)
+                if pattern.search(content)
+            )
 
         assert offenders == [], "These templates need new Function(), which the CSP blocks: " + ", ".join(offenders)
 
