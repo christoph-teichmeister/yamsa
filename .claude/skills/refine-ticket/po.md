@@ -134,7 +134,7 @@ Grill-me rules, adapted for POs:
   context — the single fact this question turns on, nothing more — the
   question itself, then `Empfehlung:` with the answer you'd give in one
   sentence, phrased as desired behavior or ticket wording, never as how
-  to build it. Three sentences, roughly 60 words, no bullet lists or
+  to build it. No bullet lists or
   headings inside a question. Add reasoning only when the recommendation
   isn't obvious from the context sentence, and then as one subordinate
   clause. The goal is that the PO can answer "ja" — a recommendation

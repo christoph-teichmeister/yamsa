@@ -91,8 +91,8 @@ Large MRs must not multiply cost across subagents. Four standing rules:
   Never route a bug-finding task below the judgment tier — recall is
   the product.
 - **Compact returns.** Subagents return only the structured form their
-  caller defines — for findings: bodies ≤ 80 words, no narrative report
-  around them.
+  caller defines — for findings: location, problem and fix per finding, no
+  narrative report around them.
 - **Handback through files.** Where a subagent's result is more than a
   handful of findings — a pass's full output, a coverage manifest, a
   narrowed re-check — name its handback path in the briefing
