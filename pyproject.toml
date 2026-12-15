@@ -20,7 +20,7 @@ dependencies = [
     "pillow==13.*",
     "psycopg2-binary==2.*",
     "pywebpush==2.*",
-    "sentry-sdk[django]==2.*",
+    "sentry-sdk[django]>=2,<4",
     "whitenoise==6.*",
 ]
 
