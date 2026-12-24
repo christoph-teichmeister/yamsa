@@ -15,7 +15,7 @@ hero and a form at exactly the viewport where it started doing it. 36rem is wher
 reaches ~336px, about a phone's width - the one the fields are laid out for.
 {% endcomment %}
 {% block content %}
-  <section class="@container mx-auto flex w-full max-w-4xl justify-center">
+  <section class="@container mx-auto flex w-full max-w-4xl flex-col items-center">
     <div class="grid w-full grid-cols-1 overflow-hidden rounded-lg border border-line @xl:grid-cols-[5fr_7fr]">
       <div class="auth-hero-surface flex flex-col justify-between gap-6 px-6 py-8 @md:px-8">
         {% block auth_hero %}
