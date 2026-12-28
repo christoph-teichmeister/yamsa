@@ -61,7 +61,8 @@ worker process, so use a shared `DJANGO_CACHE_URL` (e.g. Redis) for an exact lim
   `apps.core.middleware.session_keep_alive_middleware.SessionKeepAliveMiddleware` re-applies it on every meaningful
   authenticated request, so the cookie keeps sliding as you stay active.
 - Remember-me continues to use `DJANGO_REMEMBER_ME_SESSION_AGE` while the standard path runs against
-  `SESSION_COOKIE_AGE`, but both paths now refresh automatically and clean up the metadata on logout.
+  `SESSION_COOKIE_AGE`, but both paths now refresh automatically and clean up the metadata on logout. It defaults to
+  180 days; passkey logins always get it, password logins only with "Stay signed in".
 - Once the configured window elapses without requests, Django still expires the session and the next protected
   view routes to `account:login`, proving the sliding window only works while activity is maintained.
 

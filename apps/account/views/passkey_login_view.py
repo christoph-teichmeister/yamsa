@@ -27,7 +27,7 @@ class PasskeyLoginView(View):
                 translation.activate(supported_language)
                 request.session[LANGUAGE_SESSION_KEY] = supported_language
 
-        request.session[SESSION_TTL_SESSION_KEY] = settings.SESSION_COOKIE_AGE
-        request.session.set_expiry(settings.SESSION_COOKIE_AGE)
+        request.session[SESSION_TTL_SESSION_KEY] = settings.DJANGO_REMEMBER_ME_SESSION_AGE
+        request.session.set_expiry(settings.DJANGO_REMEMBER_ME_SESSION_AGE)
 
         return JsonResponse({"status": "OK", "redirect": reverse("core:welcome")})
