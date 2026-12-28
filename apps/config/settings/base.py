@@ -133,6 +133,7 @@ LOCAL_APPS = (
     "apps.debt",
     "apps.importer",
     "apps.mail",
+    "apps.mcp",
     "apps.news",
     "apps.room",
     "apps.transaction",

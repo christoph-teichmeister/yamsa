@@ -73,6 +73,9 @@ msgstr "Status der Mitarbeitenden"
 msgid "Designates whether the user can log into this admin site."
 msgstr "Legt fest, ob Benutzer:innen sich im Adminbereich anmelden kann."
 
+msgid "MCP access"
+msgstr "MCP-Zugang"
+
 msgid "User"
 msgstr "Benutzer:in"
 
@@ -361,6 +364,12 @@ msgstr "Sicherheitseinstellungen"
 
 msgid "Log in with your fingerprint, face ID, or a hardware security key — no password required."
 msgstr "Melde dich mit deinem Fingerabdruck, Face ID oder einem Hardware-Sicherheitsschlüssel an – ganz ohne Passwort."
+
+msgid "AI assistant"
+msgstr "KI-Assistent"
+
+msgid "Let an AI assistant read your rooms, balances and expenses. It cannot change anything."
+msgstr "Lass einen KI-Assistenten deine Räume, Salden und Ausgaben lesen. Ändern kann er nichts."
 
 msgid "Admin"
 msgstr "Administrator"
@@ -1156,6 +1165,57 @@ msgstr "Klicke auf den Button unten, um den Raum zu sehen!"
 
 msgid "See the room"
 msgstr "Raum ansehen"
+
+msgid "Valid for"
+msgstr "Gültig für"
+
+#, python-format
+msgid "%(count)d day"
+msgid_plural "%(count)d days"
+msgstr[0] "%(count)d Tag"
+msgstr[1] "%(count)d Tage"
+
+msgid "Access tokens"
+msgstr "Zugangstokens"
+
+msgid "Changing or resetting your password revokes all tokens."
+msgstr "Wenn du dein Passwort änderst oder zurücksetzt, werden alle Tokens widerrufen."
+
+msgid "Server address"
+msgstr "Serveradresse"
+
+msgid "Your new token"
+msgstr "Dein neues Token"
+
+msgid "Copy it now. It is not shown again."
+msgstr "Kopiere es jetzt. Es wird nicht noch einmal angezeigt."
+
+msgid "Copy token"
+msgstr "Token kopieren"
+
+msgid "e.g. Claude on my laptop"
+msgstr "z. B. Claude auf meinem Laptop"
+
+msgid "Privacy: whatever the assistant reads is sent to its AI provider. That includes room data such as the names and debts of other members."
+msgstr "Datenschutz: Alles, was der Assistent liest, geht an seinen KI-Anbieter. Dazu gehören Raumdaten wie die Namen und Schulden anderer Mitglieder."
+
+msgid "Create token"
+msgstr "Token erzeugen"
+
+msgid "Expired"
+msgstr "Abgelaufen"
+
+msgid "Valid until"
+msgstr "Gültig bis"
+
+msgid "Revoke this token? The assistant using it loses access immediately."
+msgstr "Dieses Token widerrufen? Der Assistent, der es nutzt, verliert sofort den Zugriff."
+
+msgid "Revoke"
+msgstr "Widerrufen"
+
+msgid "Token revoked."
+msgstr "Token widerrufen."
 
 #, python-brace-format
 msgid "{creator} created \"{room_name}\""

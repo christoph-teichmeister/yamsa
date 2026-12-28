@@ -1,0 +1,104 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block content %}
+  <section class="@container mx-auto flex w-full max-w-3xl flex-col gap-4"
+           hx-history="false">
+    {% include "account/partials/_back_to_profile.html" %}
+    <div class="@container overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
+      <div class="bg-gradient-to-br from-brand-soft to-transparent px-5 py-5 @md:px-6">
+        <p class="m-0 text-xs font-semibold tracking-wider text-ink-subtle uppercase">{% trans "AI assistant" %}</p>
+        <h1 class="mt-1 mb-0 text-xl font-semibold text-ink">{% trans "Access tokens" %}</h1>
+        <p class="mt-2 mb-0 text-sm text-ink-muted">
+          {% trans "Let an AI assistant read your rooms, balances and expenses. It cannot change anything." %}
+        </p>
+        <p class="mt-2 mb-0 text-sm text-ink-muted">{% trans "Changing or resetting your password revokes all tokens." %}</p>
+      </div>
+      <div class="border-t border-line px-5 py-4 @md:px-6">
+        <p class="m-0 text-sm text-ink-muted">{% trans "Server address" %}</p>
+        <p class="m-0 font-medium break-all text-ink select-all">{{ endpoint_url }}</p>
+      </div>
+      {% if new_token %}
+        <div id="mcp-new-token" class="border-t border-line px-5 py-4 @md:px-6">
+          <p class="m-0 font-semibold text-ink">{% trans "Your new token" %}</p>
+          <p class="mt-1 mb-3 text-sm text-ink-muted">{% trans "Copy it now. It is not shown again." %}</p>
+          <p class="m-0 rounded-xl bg-surface-sunken px-4 py-3 font-mono text-sm break-all text-ink select-all">
+            {{ new_token }}
+          </p>
+          <button class="mt-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-transparent px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand @md:w-auto"
+                  type="button"
+                  data-copy-share-url
+                  data-share-url="{{ new_token }}">
+            {% icon "clipboard" %}
+            {% trans "Copy token" %}
+          </button>
+        </div>
+      {% endif %}
+      <form class="border-t border-line px-5 py-4 @md:px-6"
+            method="post"
+            action="{% url 'mcp:tokens' %}">
+        {% csrf_token %}
+        <label class="mb-1.5 block text-sm font-semibold text-ink" for="id_name">{{ form.name.label }}</label>
+        <input id="id_name"
+               class="w-full rounded-xl border border-line-strong bg-surface-sunken px-4 py-2.5 text-ink transition placeholder:text-ink-subtle focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand"
+               type="text"
+               name="name"
+               maxlength="50"
+               required
+               placeholder="{% trans "e.g. Claude on my laptop" %}">
+        {% for error in form.name.errors %}<p class="mt-1.5 mb-0 text-sm text-danger-text">{{ error }}</p>{% endfor %}
+        <label class="mt-3 mb-1.5 block text-sm font-semibold text-ink"
+               for="id_lifetime_days">{{ form.lifetime_days.label }}</label>
+        <select id="id_lifetime_days"
+                class="w-full rounded-xl border border-line-strong bg-surface-sunken px-4 py-2.5 text-ink focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand"
+                name="lifetime_days">
+          {% for value, label in form.lifetime_days.field.choices %}
+            <option value="{{ value }}"
+                    {% if value == form.lifetime_days.field.initial %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <p id="mcp-privacy-notice"
+           class="mt-4 mb-4 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning-text">
+          {% trans "Privacy: whatever the assistant reads is sent to its AI provider. That includes room data such as the names and debts of other members." %}
+        </p>
+        <button class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-transparent bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand shadow-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-95 @md:w-auto"
+                type="submit">
+          {% icon "key" %}
+          {% trans "Create token" %}
+        </button>
+      </form>
+      {% if tokens %}
+        <ul class="m-0 list-none divide-y divide-line border-t border-line p-0">
+          {% for token in tokens %}
+            <li class="flex flex-col gap-3 px-5 py-3 @md:flex-row @md:items-center @md:px-6">
+              <div class="min-w-0 flex-1">
+                <p class="m-0 font-medium break-words text-ink">{{ token.name }}</p>
+                <p class="m-0 text-sm text-ink-subtle">
+                  {% if token.is_expired %}
+                    {% trans "Expired" %}
+                  {% else %}
+                    {% trans "Valid until" %} {{ token.expires_at|date }}
+                  {% endif %}
+                  {% if token.last_used_at %}· {% trans "Last used:" %} {{ token.last_used_at|date }}{% endif %}
+                </p>
+              </div>
+              <form method="post"
+                    action="{% url 'mcp:token-revoke' pk=token.pk %}"
+                    hx-post="{% url 'mcp:token-revoke' pk=token.pk %}"
+                    hx-target="#body"
+                    hx-indicator="#body-loading-spinner"
+                    hx-swap="morph:innerHTML"
+                    hx-confirm="{% trans "Revoke this token? The assistant using it loses access immediately." %}">
+                {% csrf_token %}
+                <button class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-danger-text/60 bg-transparent px-4 py-2 text-sm font-semibold text-danger-text transition hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        type="submit">
+                  {% icon "trash" %}
+                  {% trans "Revoke" %}
+                </button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </section>
+{% endblock content %}

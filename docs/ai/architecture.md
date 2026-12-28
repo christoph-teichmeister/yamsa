@@ -140,3 +140,18 @@ Things that will bite you here:
 - **Background Sync does not exist on iOS.** The queue drains there when the app is opened again,
   not before. The pending strip says so where `SyncManager` is missing, and nothing in the UI words
   a queued expense as sent.
+
+## MCP server (`apps/mcp`)
+
+`POST /mcp` lets an AI assistant read the caller's own data: a hand-written, stateless JSON-RPC view
+(MCP revision 2026-07-28 plus the `initialize` handshake of older clients), no SDK and no ASGI.
+
+- Auth is a personal bearer token (hashed, expiring, revocable), never the session. Access is per
+  account: `User.mcp_enabled`, set in the admin; guests never.
+- A password change or reset revokes all of the account's tokens; switching the flag off deletes them.
+  `User.save()` and `UserQuerySet.update()` enforce both, so no view has to.
+- Rooms are reached through membership only (`McpRoomDataService._rooms`). `visible_for` hands
+  superusers every room and must not be used here.
+- Serialisers name each field. No e-mail, PayPal name, receipt or share link leaves.
+- Nothing under `/mcp` may log tokens, arguments or results; `sentry_scrubbing.py` strips its events.
+- Read-only. Writing tools and OAuth are later stages (issue #553).
