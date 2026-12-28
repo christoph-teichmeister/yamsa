@@ -1178,6 +1178,9 @@ msgstr[1] "%(count)d Tage"
 msgid "Access tokens"
 msgstr "Zugangstokens"
 
+msgid "Changing or resetting your password revokes all tokens."
+msgstr "Wenn du dein Passwort änderst oder zurücksetzt, werden alle Tokens widerrufen."
+
 msgid "Server address"
 msgstr "Serveradresse"
 

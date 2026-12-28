@@ -11,6 +11,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.account.managers import UserManager
@@ -157,6 +158,36 @@ class User(CleanOnSaveMixin, CommonInfo, AbstractBaseUser, PermissionsMixin):
 
     def get_full_name(self) -> str:
         return self.name
+
+    # MCP tokens do not outlive the password or the flag they were created under. Enforced here and in
+    # UserQuerySet.update() rather than in views: the change-password form and the admin assign
+    # `password` directly, so set_password() alone would miss them.
+    _is_rehashing_password = False
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        update_fields = kwargs.get("update_fields")
+        watched = {"password", "mcp_enabled"}
+        previous = None
+        if not self._state.adding and (update_fields is None or watched & set(update_fields)):
+            previous = type(self)._default_manager.filter(pk=self.pk).values("password", "mcp_enabled").first()
+
+        super().save(*args, **kwargs)
+
+        if previous is None:
+            return
+        written = watched if update_fields is None else watched & set(update_fields)
+        if "mcp_enabled" in written and previous["mcp_enabled"] and not self.mcp_enabled:
+            self.mcp_tokens.all().delete()
+        if "password" in written and previous["password"] != self.password and not self._is_rehashing_password:
+            self.mcp_tokens.filter(revoked_at__isnull=True).update(revoked_at=timezone.now())
+
+    def check_password(self, raw_password: str) -> bool:
+        # A login may upgrade the stored hash. Same password, so the tokens stay.
+        self._is_rehashing_password = True
+        try:
+            return super().check_password(raw_password)
+        finally:
+            self._is_rehashing_password = False
 
     def clean(self) -> None:
         if self.is_guest and not self.is_superuser:

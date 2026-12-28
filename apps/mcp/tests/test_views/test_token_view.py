@@ -69,3 +69,6 @@ class TestMcpTokenView:
         content = client.get(reverse("account:detail", kwargs={"pk": user.pk})).content.decode()
 
         assert ("id=mcp-access-link" in content) is enabled
+
+    def test_page_says_that_a_password_change_revokes(self, signed_in: Client) -> None:
+        assert "revokes all tokens" in signed_in.get(reverse("mcp:tokens")).content.decode()

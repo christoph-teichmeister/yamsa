@@ -8,7 +8,7 @@ from apps.mcp.models import McpToken
 
 
 class McpTokenRevokeView(LoginRequiredMixin, View):
-    # No feature flag check: whoever holds a token may always take it back.
+    # No feature flag check: revoking your own token is harmless in any state.
     def post(self, request: HttpRequest, pk: int) -> HttpResponse:
         token = get_object_or_404(McpToken, pk=pk, user=request.user, revoked_at__isnull=True)
         token.revoked_at = timezone.now()

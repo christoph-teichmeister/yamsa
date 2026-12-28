@@ -148,6 +148,8 @@ Things that will bite you here:
 
 - Auth is a personal bearer token (hashed, expiring, revocable), never the session. Access is per
   account: `User.mcp_enabled`, set in the admin; guests never.
+- A password change or reset revokes all of the account's tokens; switching the flag off deletes them.
+  `User.save()` and `UserQuerySet.update()` enforce both, so no view has to.
 - Rooms are reached through membership only (`McpRoomDataService._rooms`). `visible_for` hands
   superusers every room and must not be used here.
 - Serialisers name each field. No e-mail, PayPal name, receipt or share link leaves.
