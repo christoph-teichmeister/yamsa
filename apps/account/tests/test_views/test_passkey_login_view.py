@@ -63,4 +63,5 @@ class TestPasskeyLoginView:
             data={"passkeys": json.dumps({"id": "cred-id", "type": "public-key"})},
         )
 
-        assert client.session[SESSION_TTL_SESSION_KEY] == settings.SESSION_COOKIE_AGE
+        assert client.session[SESSION_TTL_SESSION_KEY] == settings.DJANGO_REMEMBER_ME_SESSION_AGE
+        assert client.session.get_expiry_age() == settings.DJANGO_REMEMBER_ME_SESSION_AGE

@@ -256,8 +256,8 @@ msgstr "Anmelden"
 msgid "name@example.com"
 msgstr "name@beispiel.de"
 
-msgid "Stay signed in for 30 days"
-msgstr "Für 30 Tage angemeldet bleiben"
+msgid "Stay signed in for 180 days"
+msgstr "Für 180 Tage angemeldet bleiben"
 
 msgid "Your session stays active as long as you keep using the app."
 msgstr "Deine Sitzung bleibt aktiv, solange du die App weiter nutzt."
@@ -274,8 +274,8 @@ msgstr "oder"
 msgid "Sign in with passkey"
 msgstr "Mit Passkey anmelden"
 
-msgid "We renew your cookie while you stay active so normal usage does not log you out, and checking \"Stay signed in\" keeps you signed in for 30 days."
-msgstr "Wir erneuern dein Cookie, solange du aktiv bleibst, damit dich normale Nutzung nicht abmeldet, und mit aktivierter Option \"Angemeldet bleiben\" bleibst du 30 Tage angemeldet."
+msgid "We renew your cookie while you stay active so normal usage does not log you out, and checking \"Stay signed in\" keeps you signed in for 180 days."
+msgstr "Wir erneuern dein Cookie, solange du aktiv bleibst, damit dich normale Nutzung nicht abmeldet, und mit aktivierter Option \"Angemeldet bleiben\" bleibst du 180 Tage angemeldet."
 
 msgid "Your browser does not support passkeys."
 msgstr "Dein Browser unterstützt keine Passkeys."
