@@ -81,7 +81,13 @@
                   {% if token.last_used_at %}· {% trans "Last used:" %} {{ token.last_used_at|date }}{% endif %}
                 </p>
               </div>
-              <form method="post" action="{% url 'mcp:token-revoke' pk=token.pk %}">
+              <form method="post"
+                    action="{% url 'mcp:token-revoke' pk=token.pk %}"
+                    hx-post="{% url 'mcp:token-revoke' pk=token.pk %}"
+                    hx-target="#body"
+                    hx-indicator="#body-loading-spinner"
+                    hx-swap="morph:innerHTML"
+                    hx-confirm="{% trans "Revoke this token? The assistant using it loses access immediately." %}">
                 {% csrf_token %}
                 <button class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-danger-text/60 bg-transparent px-4 py-2 text-sm font-semibold text-danger-text transition hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                         type="submit">

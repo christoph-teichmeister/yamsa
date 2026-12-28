@@ -1208,8 +1208,14 @@ msgstr "Abgelaufen"
 msgid "Valid until"
 msgstr "Gültig bis"
 
+msgid "Revoke this token? The assistant using it loses access immediately."
+msgstr "Dieses Token widerrufen? Der Assistent, der es nutzt, verliert sofort den Zugriff."
+
 msgid "Revoke"
 msgstr "Widerrufen"
+
+msgid "Token revoked."
+msgstr "Token widerrufen."
 
 #, python-brace-format
 msgid "{creator} created \"{room_name}\""

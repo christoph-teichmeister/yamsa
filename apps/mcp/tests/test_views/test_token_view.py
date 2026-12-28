@@ -52,6 +52,16 @@ class TestMcpTokenView:
         token.refresh_from_db()
         assert token.revoked_at is not None
 
+    def test_revoke_asks_first_and_confirms_afterwards(self, signed_in: Client, mcp_user: User) -> None:
+        token, _raw = McpToken.issue(user=mcp_user, name="t", lifetime_days=30)
+        url = reverse("mcp:token-revoke", kwargs={"pk": token.pk})
+
+        page = signed_in.get(reverse("mcp:tokens")).content.decode()
+        response = signed_in.post(url, follow=True, headers={"hx-request": "true"})
+
+        assert 'hx-confirm="Revoke this token?' in page
+        assert "Token revoked." in response["HX-Trigger"]
+
     def test_nobody_revokes_a_foreign_token(self, signed_in: Client) -> None:
         token, _raw = McpToken.issue(user=UserFactory(mcp_enabled=True), name="t", lifetime_days=30)
 
