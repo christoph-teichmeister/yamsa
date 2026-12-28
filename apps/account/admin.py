@@ -22,6 +22,7 @@ class UserAdmin(YamsaCommonInfoAdminMixin, admin.ModelAdmin):
             {
                 "fields": (
                     "wants_to_receive_webpush_notifications",
+                    "mcp_enabled",
                     ("is_superuser", "is_staff"),
                     "groups",
                     "user_permissions",

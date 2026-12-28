@@ -175,6 +175,24 @@
         </span>
         {% icon "chevron-right" "text-ink-subtle" %}
       </button>
+      {% if user.mcp_enabled %}
+        <button id="mcp-access-link"
+                class="flex w-full items-center gap-3 border-0 bg-transparent px-5 py-3 text-left transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                type="button"
+                hx-get="{% url 'mcp:tokens' %}"
+                hx-target="#body"
+                hx-indicator="#body-loading-spinner"
+                hx-swap="morph:innerHTML"
+                hx-push-url="true">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text"
+                aria-hidden="true">{% icon "key" %}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium text-ink">{% trans "AI assistant" %}</span>
+            <span class="block text-sm text-ink-subtle">{% trans "Let an AI assistant read your rooms, balances and expenses. It cannot change anything." %}</span>
+          </span>
+          {% icon "chevron-right" "text-ink-subtle" %}
+        </button>
+      {% endif %}
       {% if request.user.is_superuser and user.is_superuser %}
         <a id="superuser-admin-link"
            class="flex w-full items-center gap-3 px-5 py-3 no-underline transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"

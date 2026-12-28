@@ -140,6 +140,9 @@ class User(CleanOnSaveMixin, CommonInfo, AbstractBaseUser, PermissionsMixin):
 
     rooms = models.ManyToManyField("room.Room", through="room.UserConnectionToRoom", through_fields=("user", "room"))
 
+    # Opt-in per account while the MCP server is being tried out; switched in the admin.
+    mcp_enabled = models.BooleanField(_("MCP access"), default=False)
+
     invitation_email_sent = models.BooleanField(default=False)
     invitation_email_sent_at = models.DateTimeField(null=True, blank=True)
 

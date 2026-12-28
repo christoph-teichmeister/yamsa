@@ -1,12 +1,11 @@
-from datetime import datetime
 from urllib.parse import urlencode
 
-from django.db.models import Q, QuerySet, Sum
-from django.utils import timezone
+from django.db.models import QuerySet
 
 from apps.currency.models import Currency
 from apps.transaction.constants import TRANSACTION_FEED_PAGE_SIZE
-from apps.transaction.models import Category, ParentTransaction
+from apps.transaction.models import Category
+from apps.transaction.services.transaction_feed_service import TransactionFeedService
 from apps.transaction.views.mixins.transaction_base_context import TransactionBaseContext
 
 
@@ -46,51 +45,20 @@ class TransactionFeedMixin(TransactionBaseContext):
         return params
 
     def get_base_queryset(self) -> QuerySet:
-        return (
-            ParentTransaction.objects.filter(room=self.request.room)
-            .select_related("paid_by", "currency", "category")
-            .prefetch_related("child_transactions")
-            .annotate(total_child_value=Sum("child_transactions__value"))
-            .order_by("-paid_at", "-id")
-        )
+        return TransactionFeedService.base_queryset(self.request.room)
 
     def filter_queryset(self, queryset: QuerySet) -> QuerySet:
-        search_query = self.get_search_query()
-        if search_query:
-            queryset = queryset.filter(
-                Q(description__icontains=search_query) | Q(paid_by__name__icontains=search_query)
-            )
-
-        # Filtering on the raw slug/code keeps an unknown value honest: it yields an empty feed
-        # instead of silently falling back to the unfiltered list. Slugs are already normalised by
-        # slugify(), currency codes travel in links in whatever case the source used - hence iexact.
-        if category_slug := self.get_category_slug():
-            queryset = queryset.filter(category__slug=category_slug)
-        if currency_code := self.get_currency_code():
-            queryset = queryset.filter(currency__code__iexact=currency_code)
-
-        return queryset
+        return TransactionFeedService.filter_queryset(
+            queryset,
+            search=self.get_search_query(),
+            category_slug=self.get_category_slug(),
+            currency_code=self.get_currency_code(),
+        )
 
     def apply_cursor(self, queryset: QuerySet) -> QuerySet:
-        cursor_paid_at = self.request.GET.get("cursor_paid_at")
-        cursor_id = self.request.GET.get("cursor_id")
-        if not cursor_paid_at or not cursor_id:
-            return queryset
-
-        try:
-            cursor_dt = datetime.fromisoformat(cursor_paid_at)
-        except ValueError:
-            return queryset
-
-        if timezone.is_naive(cursor_dt):
-            cursor_dt = timezone.make_aware(cursor_dt, timezone.get_current_timezone())
-
-        try:
-            cursor_pk = int(cursor_id)
-        except (TypeError, ValueError):
-            return queryset
-
-        return queryset.filter(Q(paid_at__lt=cursor_dt) | (Q(paid_at=cursor_dt) & Q(id__lt=cursor_pk)))
+        return TransactionFeedService.apply_cursor(
+            queryset, paid_at=self.request.GET.get("cursor_paid_at"), pk=self.request.GET.get("cursor_id")
+        )
 
     def get_feed_batch(self, queryset: QuerySet | None = None) -> tuple[list, dict | None]:
         queryset = queryset or self.get_base_queryset()

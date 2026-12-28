@@ -118,6 +118,8 @@ if os.environ.get("SENTRY_DSN"):
     from sentry_sdk.integrations.django import DjangoIntegration
     from sentry_sdk.integrations.logging import LoggingIntegration
 
+    from apps.mcp.sentry_scrubbing import scrub_mcp_event
+
     sentry_logging = LoggingIntegration(
         level=logging.INFO,  # Capture info and above as breadcrumbs
         event_level=logging.ERROR,  # Send errors as events
@@ -137,5 +139,7 @@ if os.environ.get("SENTRY_DSN"):
         environment=env("SENTRY_ENVIRONMENT"),
         server_name=BACKEND_URL,
         send_default_pii=True,
+        before_send=scrub_mcp_event,
+        before_send_transaction=scrub_mcp_event,
         traces_sample_rate=env("SENTRY_TRACES_SAMPLE_RATE"),
     )
