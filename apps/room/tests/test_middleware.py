@@ -30,7 +30,7 @@ class TestRoomToRequestMiddleware:
         response = client.get(reverse("room:detail", kwargs={"room_slug": room.slug}))
         assert response.status_code == http.HTTPStatus.OK
 
-    @pytest.mark.parametrize("slug", [str(uuid.uuid4()), "not-a-uuid"])
+    @pytest.mark.parametrize("slug", [str(uuid.uuid4()), "not-a-uuid"], ids=["unknown", "malformed"])
     def test_middleware_answers_404_for_an_unknown_or_malformed_slug(
         self, authenticated_client: Client, slug: str
     ) -> None:

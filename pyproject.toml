@@ -41,6 +41,7 @@ dev = [
     "pytest-factoryboy",
     "pytest-playwright",
     "html5lib>=1.1",
+    "pytest-xdist>=3.9.0",
 ]
 
 [build-system]
@@ -55,6 +56,8 @@ include = ["apps*", "render_sh_scripts*"]
 
 [tool.coverage.run]
 branch = true
+# pytest-xdist runs the tests in worker processes; without this their coverage is lost.
+patch = ["subprocess"]
 # do not test these things
 omit = [
     "*/config/settings/*",
