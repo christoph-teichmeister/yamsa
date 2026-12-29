@@ -1,0 +1,102 @@
+"""What the Sentry SDK is allowed to collect.
+
+Since sentry-sdk 3 every data category is on unless it is switched off here, and the SDK no longer
+ships an event scrubber. A new SDK option or integration has to be checked against this module.
+"""
+
+import logging
+from functools import partial
+
+import sentry_sdk
+from sentry_sdk.integrations.django import DjangoIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration
+from sentry_sdk.integrations.unraisablehook import UnraisablehookIntegration
+
+from apps.mcp.sentry_scrubbing import is_mcp_path, scrub_mcp_event
+
+# Matched as substrings of variable and key names, on top of the SDK's own list.
+SENSITIVE_TERMS = (
+    "password",
+    "passwd",
+    "secret",
+    "api_key",
+    "apikey",
+    "auth",
+    "credentials",
+    "mysql_pwd",
+    "privatekey",
+    "private_key",
+    "token",
+    "session",
+    "cookie",
+    "csrf",
+    "xsrf",
+    "forwarded_for",
+    "connect.sid",
+    "phpsessid",
+    "symfony",
+)
+
+DATA_COLLECTION = {
+    "user_info": True,
+    # POST forms carry passwords under names no key list reliably matches, so no body is sent at all.
+    "http_bodies": [],
+    "database_query_data": False,
+    "queues": False,
+    "graphql": {"document": False, "variables": False},
+    "gen_ai": {"inputs": False, "outputs": False},
+    "mcp": {"inputs": False, "outputs": False},
+    "stack_frame_variables": {"mode": "denylist", "terms": list(SENSITIVE_TERMS)},
+}
+
+
+def _filter_keys(data: object) -> None:
+    if not isinstance(data, dict):
+        return
+    for key in data:
+        if any(term in str(key).lower() for term in SENSITIVE_TERMS):
+            data[key] = "[Filtered]"
+
+
+def _before_send(event: dict, hint: dict) -> dict:
+    # `extra` and breadcrumb data come from `logging`'s `extra=`, which `data_collection` ignores.
+    _filter_keys(event.get("extra"))
+    # A truncated breadcrumb list arrives wrapped in an AnnotatedValue.
+    breadcrumbs = event.get("breadcrumbs") or {}
+    breadcrumbs = getattr(breadcrumbs, "value", breadcrumbs)
+    for breadcrumb in breadcrumbs.get("values", []):
+        _filter_keys(breadcrumb.get("data"))
+    return scrub_mcp_event(event, hint)
+
+
+def _traces_sampler(sampling_context: dict, *, sample_rate: float) -> float:
+    # Only web requests are traced: a query outside of one would otherwise start a trace of its own.
+    # MCP requests are not traced at all, as streamed spans cannot be dropped once they exist.
+    environ = sampling_context.get("wsgi_environ")
+    if environ is None or is_mcp_path(environ.get("PATH_INFO", "")):
+        return 0.0
+    parent_sampled = sampling_context.get("parent_sampled")
+    return sample_rate if parent_sampled is None else float(parent_sampled)
+
+
+def init_sentry(*, traces_sample_rate: float, **options: object) -> None:
+    sentry_sdk.init(
+        integrations=(
+            LoggingIntegration(
+                level=None,  # no Sentry Logs
+                breadcrumb_level=logging.INFO,
+                event_level=logging.ERROR,
+            ),
+            # Cache keys can name users, so the cache is not traced.
+            DjangoIntegration(cache_spans=False, middleware_spans=True),
+        ),
+        disabled_integrations=(UnraisablehookIntegration(),),
+        max_breadcrumbs=50,
+        debug=False,
+        data_collection=DATA_COLLECTION,
+        # On by default: it would attach a stack with its locals to every message event.
+        attach_stacktrace=False,
+        before_send=_before_send,
+        traces_sampler=partial(_traces_sampler, sample_rate=traces_sample_rate),
+        **options,
+    )
