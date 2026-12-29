@@ -2,14 +2,35 @@ import json
 from collections.abc import Callable
 
 import pytest
+import sentry_sdk
 from django.core.cache import cache
 from django.http import HttpResponse
 from django.test.client import Client
 from django.urls import reverse
+from sentry_sdk.envelope import Envelope
+from sentry_sdk.transport import Transport
 
 from apps.account.models import User
 from apps.account.tests.factories import UserFactory
 from apps.mcp.models import McpToken
+
+
+class CapturingTransport(Transport):
+    def __init__(self) -> None:
+        super().__init__()
+        self.items: list[tuple[str, str]] = []
+
+    def capture_envelope(self, envelope: Envelope) -> None:
+        for item in envelope.items:
+            self.items.append((item.type, item.payload.get_bytes().decode()))
+
+    def of_type(self, *types: str) -> str:
+        sentry_sdk.flush()
+        return "\n".join(payload for item_type, payload in self.items if item_type in types)
+
+    def sent(self) -> str:
+        sentry_sdk.flush()
+        return "\n".join(payload for _, payload in self.items)
 
 
 @pytest.fixture(autouse=True)

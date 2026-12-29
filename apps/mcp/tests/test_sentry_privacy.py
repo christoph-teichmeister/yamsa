@@ -14,7 +14,7 @@ from django.test import RequestFactory
 from apps.account.models import User
 from apps.config.sentry import init_sentry
 from apps.mcp.services.tool_registry import McpToolRegistry
-from apps.mcp.tests.capturing_transport import CapturingTransport
+from apps.mcp.tests.conftest import CapturingTransport
 
 logger = logging.getLogger("apps.tests.sentry")
 
