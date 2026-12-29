@@ -5,8 +5,8 @@ from django.template import Context
 register = template.Library()
 
 
-@register.inclusion_tag("core/pwa/load_meta_data.html", takes_context=True)
-def load_pwa_meta_data(context: Context) -> dict:
+@register.inclusion_tag("core/pwa/load_meta_data.html")
+def load_pwa_meta_data() -> dict:
     # Pass MANIFEST settings into the template
     return {"manifest": settings.MANIFEST}
 

@@ -35,7 +35,7 @@ needs. `.transaction-row` stays as the hook the highlight script and the e2e sui
         {% include "shared_partials/_user_avatar.html" with avatar_url=parent_transaction.paid_by.avatar_url avatar_name=parent_transaction.paid_by.name avatar_fallback_url=parent_transaction.paid_by.profile_picture_fallback_url %}
         <span class="truncate">
           {% autoescape off %}
-            {% parse_user_text parent_transaction.paid_by.name True %}
+            {% parse_user_text parent_transaction.paid_by.name %}
           {% endautoescape %}
         </span>
         {% former_member_tag parent_transaction.paid_by_id %}

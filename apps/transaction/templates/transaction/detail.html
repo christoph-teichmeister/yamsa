@@ -34,7 +34,7 @@
       {% include "shared_partials/_user_avatar.html" with avatar_url=parent_transaction.paid_by.avatar_url avatar_name=parent_transaction.paid_by.name avatar_fallback_url=parent_transaction.paid_by.profile_picture_fallback_url avatar_class="avatar-xl" %}
       <p class="m-0 text-2xl leading-tight font-bold text-balance break-words text-ink">
         {% autoescape off %}
-          {% parse_user_text parent_transaction.paid_by.name True %}
+          {% parse_user_text parent_transaction.paid_by.name %}
         {% endautoescape %}
       </p>
       {% former_member_tag parent_transaction.paid_by_id %}
@@ -97,7 +97,7 @@
                 <p class="mt-0 mb-1 flex min-w-0 items-center gap-2 font-semibold text-ink">
                   <span class="truncate">
                     {% autoescape off %}
-                      {% parse_user_text child_transaction.paid_for.name True %}
+                      {% parse_user_text child_transaction.paid_for.name %}
                     {% endautoescape %}
                   </span>
                   {% former_member_tag child_transaction.paid_for_id %}
