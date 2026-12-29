@@ -153,5 +153,7 @@ Things that will bite you here:
 - Rooms are reached through membership only (`McpRoomDataService._rooms`). `visible_for` hands
   superusers every room and must not be used here.
 - Serialisers name each field. No e-mail, PayPal name, receipt or share link leaves.
-- Nothing under `/mcp` may log tokens, arguments or results; `sentry_scrubbing.py` strips its events.
+- Nothing under `/mcp` may log tokens, arguments or results; `sentry_scrubbing.py` strips its error
+  events, and `apps/config/sentry.py` keeps its requests out of tracing. That module also lists what
+  Sentry may collect at all; `test_sentry_privacy.py` checks what actually leaves the process.
 - Read-only. Writing tools and OAuth are later stages (issue #553).

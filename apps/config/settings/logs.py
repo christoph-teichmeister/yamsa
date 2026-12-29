@@ -114,32 +114,14 @@ RELEASE = env("RENDER_GIT_COMMIT")
 # SENTRY
 # ------------------------------------------------------------------------------
 if os.environ.get("SENTRY_DSN"):
-    import sentry_sdk
-    from sentry_sdk.integrations.django import DjangoIntegration
-    from sentry_sdk.integrations.logging import LoggingIntegration
+    from apps.config.sentry import init_sentry
 
-    from apps.mcp.sentry_scrubbing import scrub_mcp_event
-
-    sentry_logging = LoggingIntegration(
-        level=logging.INFO,  # Capture info and above as breadcrumbs
-        event_level=logging.ERROR,  # Send errors as events
-    )
-
-    sentry_sdk.init(
+    init_sentry(
         dsn=env("SENTRY_DSN"),
-        integrations=(
-            sentry_logging,
-            DjangoIntegration(),
-        ),
-        max_breadcrumbs=50,
-        debug=False,
         # None, not "": an empty string is a release named "" to the SDK, where None lets it fall
         # back to its own detection.
         release=RELEASE or None,
         environment=env("SENTRY_ENVIRONMENT"),
         server_name=BACKEND_URL,
-        send_default_pii=True,
-        before_send=scrub_mcp_event,
-        before_send_transaction=scrub_mcp_event,
         traces_sample_rate=env("SENTRY_TRACES_SAMPLE_RATE"),
     )
