@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ "main" ]
 
+concurrency:
+  # Only PR runs share a group; every push to main gets its own and is never cancelled or queued.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   static-analysis:
     runs-on: ubuntu-latest
@@ -25,17 +30,21 @@ jobs:
         run: uv sync --all-extras --no-install-project
 
       - name: Run Ruff
+        if: ${{ !cancelled() }}
         run: uv run ruff check --output-format=github .
 
       - name: Run complexipy
+        if: ${{ !cancelled() }}
         run: uvx prek run complexipy --all-files
 
       - name: Check the icon sprite is in sync
+        if: ${{ !cancelled() }}
         run: uv run python manage.py sync_icons --check
         env:
           DJANGO_SECRET_KEY: "an-asd8a9e72399eruQASd-insecure-asd7e38a549d8asdad)))-secretkey"
 
       - name: Run Django system checks
+        if: ${{ !cancelled() }}
         env:
           DJANGO_SECRET_KEY: 'ci-insecure-key'
           # mail.E001 requires a production-ready backend in MAILERS; CI has no real SMTP
@@ -44,13 +53,70 @@ jobs:
         run: uv run python manage.py check --deploy
 
       - name: Run djlint
+        if: ${{ !cancelled() }}
         run: uv run djlint apps --check
 
       - name: Enforce one class per file
+        if: ${{ !cancelled() }}
         run: uv run python scripts/check_one_class_per_file.py --fail-on-multiple
 
       - name: Check the palette's contrast
+        if: ${{ !cancelled() }}
         run: uv run python scripts/check_palette_contrast.py
+
+      - name: Install gettext
+        if: ${{ !cancelled() }}
+        run: sudo apt-get install -y gettext  # Install gettext tools
+
+      - name: Check Migration Status
+        if: ${{ !cancelled() }}
+        env:
+          DJANGO_DEBUG: 'False'
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Validate test structure
+        if: ${{ !cancelled() }}
+        env:
+          DJANGO_DEBUG: 'False'
+        run: uv run python manage.py validate_test_structure
+
+      - name: Run compilemessages
+        if: ${{ !cancelled() }}
+        env:
+          DJANGO_SECRET_KEY: "an-asd8a9e72399eruQASd-insecure-asd7e38a549d8asdad)))-secretkey"
+          DJANGO_DEBUG: 'False'
+        run: uv run python manage.py compilemessages
+
+      - name: Check for fuzzy translations
+        if: ${{ !cancelled() }}
+        run: grep -q "#, fuzzy" ./apps/locale/de/LC_MESSAGES/django.po && exit 1 || echo "No fuzzy translations found."
+
+      - name: Check for left-over translations
+        if: ${{ !cancelled() }}
+        run: grep -q "#~" ./apps/locale/de/LC_MESSAGES/django.po && exit 1 || echo "No left-over translations found."
+
+      - name: Create temp copy of locale folder
+        if: ${{ !cancelled() }}
+        run: cp -r apps/locale apps/temp_locale
+
+      - name: Run 'makemessages' and check for new translations
+        if: ${{ !cancelled() }}
+        env:
+          DJANGO_SECRET_KEY: "an-asd8a9e72399eruQASd-insecure-asd7e38a549d8asdad)))-secretkey"
+          DJANGO_DEBUG: 'False'
+        run: uv run python manage.py create_translation_file --lang de
+
+      - name: Check for differences in translation file
+        if: ${{ !cancelled() }}
+        run: git diff --no-index --ignore-matching-lines=POT-Creation-Date --ignore-matching-lines=# --exit-code apps/locale/ apps/temp_locale/
+
+      - name: Delete temp folder
+        if: ${{ !cancelled() }}
+        run: rm -r apps/temp_locale/
+
+      - name: Check if all translation strings are translated
+        if: ${{ !cancelled() }}
+        run: msgattrib --untranslated ./apps/locale/de/LC_MESSAGES/django.po | exit `wc -c`
 
   verify-pre-commit-packages-are-up-to-date:
     runs-on: ubuntu-latest
@@ -72,117 +138,3 @@ jobs:
 
       - name: Run pre-commit-update
         run: pre-commit-update -d -v
-
-  check-migration-status:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - name: Install uv runtime tooling
-        run: python -m pip install --upgrade pip uv
-
-      - name: Sync dependencies
-        run: uv sync --all-extras --no-install-project
-
-      - name: Check Migration Status
-        env:
-          DJANGO_DEBUG: 'False'
-        run: uv run python manage.py makemigrations --check --dry-run
-
-  validate-test-structure:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - name: Install uv runtime tooling
-        run: python -m pip install --upgrade pip uv
-
-      - name: Sync dependencies
-        run: uv sync --all-extras --no-install-project
-
-      - name: Validate test structure
-        env:
-          DJANGO_DEBUG: 'False'
-        run: uv run python manage.py validate_test_structure
-
-  check-translation-file-integrity:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - name: Install uv runtime tooling
-        run: python -m pip install --upgrade pip uv
-
-      - name: Sync dependencies
-        run: uv sync --all-extras --no-install-project
-
-      - name: Install gettext
-        run: sudo apt-get install -y gettext  # Install gettext tools
-
-      - name: Check for fuzzy translations
-        run: grep -q "#, fuzzy" ./apps/locale/de/LC_MESSAGES/django.po && exit 1 || echo "No fuzzy translations found."
-
-      - name: Check for left-over translations
-        run: grep -q "#~" ./apps/locale/de/LC_MESSAGES/django.po && exit 1 || echo "No left-over translations found."
-
-      - name: Create temp copy of locale folder
-        run: cp -r apps/locale apps/temp_locale
-
-      - name: Run 'makemessages' and check for new translations
-        env:
-          DJANGO_SECRET_KEY: "an-asd8a9e72399eruQASd-insecure-asd7e38a549d8asdad)))-secretkey"
-          DJANGO_DEBUG: 'False'
-        run: uv run python manage.py create_translation_file --lang de
-
-      - name: Check for differences in translation file
-        run: git diff --no-index --ignore-matching-lines=POT-Creation-Date --ignore-matching-lines=# --exit-code apps/locale/ apps/temp_locale/
-
-      - name: Delete temp folder
-        run: rm -r apps/temp_locale/
-
-      - name: Check if all translation strings are translated
-        run: msgattrib --untranslated ./apps/locale/de/LC_MESSAGES/django.po | exit `wc -c`
-
-  test-compilemessages:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
-      - name: Install uv runtime tooling
-        run: python -m pip install --upgrade pip uv
-
-      - name: Sync dependencies
-        run: uv sync --all-extras --no-install-project
-
-      - name: Install gettext
-        run: sudo apt-get install -y gettext  # Install gettext tools
-
-      - name: Run compilemessages
-        env:
-          DJANGO_SECRET_KEY: "an-asd8a9e72399eruQASd-insecure-asd7e38a549d8asdad)))-secretkey"
-          DJANGO_DEBUG: 'False'
-        run: uv run python manage.py compilemessages
