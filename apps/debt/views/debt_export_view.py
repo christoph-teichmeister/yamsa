@@ -1,6 +1,5 @@
 import io
 from collections.abc import Iterator
-from datetime import datetime
 
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse, StreamingHttpResponse
@@ -37,7 +36,7 @@ class DebtExportView(RoomMembershipRequiredMixin, DebtBaseContext, CsvExportMixi
 
         return response
 
-    def _write_rows(self, writer: object, buffer: io.StringIO, debts: QuerySet, timestamp: datetime) -> Iterator[str]:
+    def _write_rows(self, writer: object, buffer: io.StringIO, debts: QuerySet) -> Iterator[str]:
         for debt in debts:
             row = [
                 self._safe(debt.debitor.name),

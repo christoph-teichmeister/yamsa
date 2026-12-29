@@ -1,6 +1,5 @@
 import io
 from collections.abc import Iterator
-from datetime import datetime
 
 from django.db.models import Prefetch, QuerySet
 from django.http import HttpRequest, HttpResponse, StreamingHttpResponse
@@ -43,7 +42,7 @@ class TransactionExportView(RoomMembershipRequiredMixin, TransactionBaseContext,
 
         return response
 
-    def _write_rows(self, writer: object, buffer: io.StringIO, parents: QuerySet, timestamp: datetime) -> Iterator[str]:
+    def _write_rows(self, writer: object, buffer: io.StringIO, parents: QuerySet) -> Iterator[str]:
         for parent in parents:
             currency_value = parent.currency.sign or parent.currency.code or ""
             category_name = self._safe(parent.category.name if parent.category else "")

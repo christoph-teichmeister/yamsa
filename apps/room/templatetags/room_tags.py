@@ -39,7 +39,7 @@ def room_seal_icons() -> list[tuple[str, str]]:
 
 
 @register.simple_tag(takes_context=True)
-def parse_user_text(context: template.Context, user_name: str, start_of_sentence: bool = False) -> str:
+def parse_user_text(context: template.Context, user_name: str) -> str:
     request = context.get("request")
 
     if request.user.name == user_name:

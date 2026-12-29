@@ -16,7 +16,7 @@ class CsvExportMixin:
         writer = csv.writer(buffer)
 
         yield from self._write_metadata(writer, buffer, room, timestamp)
-        yield from self._write_rows(writer, buffer, queryset, timestamp)
+        yield from self._write_rows(writer, buffer, queryset)
 
     def _write_metadata(self, writer: object, buffer: io.StringIO, room: Model, timestamp: datetime) -> Iterator[str]:
         metadata = [
@@ -35,9 +35,7 @@ class CsvExportMixin:
         writer.writerow(self.HEADER)
         yield self._pop_buffer(buffer)
 
-    def _write_rows(
-        self, writer: object, buffer: io.StringIO, queryset: QuerySet, timestamp: datetime
-    ) -> Iterator[str]:
+    def _write_rows(self, writer: object, buffer: io.StringIO, queryset: QuerySet) -> Iterator[str]:
         raise NotImplementedError
 
     def _pop_buffer(self, buffer: io.StringIO) -> str:
