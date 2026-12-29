@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "ambient-toolbox==12.*",
-    "django-axes==8.*",
+    "django-axes==9.*",
     "django-cloudinary-storage==0.*",
     "django-context-decorator==1.*",
     "django-environ==0.*",
@@ -16,7 +16,7 @@ dependencies = [
     "django-webpack-loader==3.*",
     "django[argon2]==6.*",
     "emoji==2.*",
-    "gunicorn==26.*",
+    "gunicorn==27.*",
     "pillow==13.*",
     "psycopg2-binary==2.*",
     "pywebpush==2.*",
@@ -328,5 +328,5 @@ ban-relative-imports = "all"
 
 [dependency-groups]
 dev = [
-    "djlint==1.54.12",
+    "djlint==1.55.0",
 ]
