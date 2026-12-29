@@ -56,13 +56,21 @@
     const AUTOHIDE_MS = 5000
 
     const initializeToastHandler = () => {
-        const toastElement = document.getElementById("toast-id")
-        const toastTypeDiv = document.getElementById("toast-type-div")
-        const toastMessageSpan = document.getElementById("toast-message-span")
-        if (!toastElement || !toastTypeDiv || !toastMessageSpan) {
+        // This script runs again with every swapped-in page, while <body> and its listeners outlive
+        // the swap: one handler per body, which later runs only hand their queued toasts to.
+        if (document.body.toastHandler) {
+            document.body.toastHandler()
+            return
+        }
+
+        // A swap can replace the toast's nodes, so these are bound again by bindElements().
+        let toastElement = document.getElementById("toast-id")
+        let toastTypeDiv = document.getElementById("toast-type-div")
+        if (!toastElement || !toastTypeDiv) {
             console.warn("Toast markup missing; skipping toast initialization.")
             return
         }
+        let toastMessageSpan, politeRegion, assertiveRegion, toastActionButton
 
         // Read once from the markup rather than repeated here: the tone classes below are applied
         // by replacing className, and a second copy of this string would drift from the template.
@@ -70,11 +78,6 @@
         const defaultErrorToastClasses = "{{ toast_classes.error|escapejs }}"
         const defaultErrorMessage = "⚠️ {{ something_went_wrong|escapejs }} 🥺"
         const connectionErrorMessage = "📡 {{ connection_lost|escapejs }}"
-        const politeRegion = document.getElementById("toast-live-polite")
-        const assertiveRegion = document.getElementById("toast-live-assertive")
-
-        const toastActionButton = toastElement.querySelector("[data-toast-action]")
-
         let toastIsVisible = false
         let autohideTimer = null
         let currentToastIsError = false
@@ -217,6 +220,7 @@
         }
 
         const showNextToast = () => {
+            bindElements()
             if (toastIsVisible || toastQueue.length === 0) {
                 return
             }
@@ -230,9 +234,10 @@
         }
 
         // A morph swap of #body puts the toast back to its markup from the server: hidden, empty,
-        // no action. The response's HX-Trigger shows the toast just before that swap, so what is
+        // no action, possibly as new nodes. The response's HX-Trigger shows the toast just before that swap, so what is
         // on screen is put back once the swap has settled; the timer keeps running throughout.
         document.body.addEventListener("htmx:afterSettle", () => {
+            bindElements()
             if (!toastIsVisible || !toastElement.hidden) {
                 return
             }
@@ -284,16 +289,35 @@
             }
         }
 
-        toastElement.addEventListener("mouseenter", holdToast)
-        toastElement.addEventListener("focusin", holdToast)
-        toastElement.addEventListener("mouseleave", releaseToast)
-        toastElement.addEventListener("focusout", () => window.setTimeout(releaseToast))
-
-        toastElement.addEventListener("click", (event) => {
-            if (event.target.closest("[data-toast-dismiss], [data-toast-action]")) {
-                hideToast()
+        let boundElement = null
+        const bindElements = () => {
+            const element = document.getElementById("toast-id")
+            if (!element || element === boundElement) {
+                return
             }
-        })
+            boundElement = toastElement = element
+            toastTypeDiv = document.getElementById("toast-type-div")
+            toastMessageSpan = document.getElementById("toast-message-span")
+            politeRegion = document.getElementById("toast-live-polite")
+            assertiveRegion = document.getElementById("toast-live-assertive")
+            toastActionButton = element.querySelector("[data-toast-action]")
+
+            element.addEventListener("mouseenter", holdToast)
+            element.addEventListener("focusin", holdToast)
+            element.addEventListener("mouseleave", releaseToast)
+            element.addEventListener("focusout", () => window.setTimeout(releaseToast))
+            element.addEventListener("click", (event) => {
+                if (event.target.closest("[data-toast-dismiss], [data-toast-action]")) {
+                    hideToast()
+                }
+            })
+
+            // The node that was hovered or focused is gone and will never report that it was left.
+            if (toastIsHeld) {
+                toastIsHeld = false
+                startAutohide()
+            }
+        }
 
         document.body.addEventListener("triggerToast", (evt) => {
             const payloads = normalizeToastPayloads(evt.detail)
@@ -326,8 +350,12 @@
             showNextToast()
         })
 
-        dispatchQueuedToasts()
-        showNextToast()
+        document.body.toastHandler = () => {
+            dispatchQueuedToasts()
+            showNextToast()
+        }
+        bindElements()
+        document.body.toastHandler()
     }
 
     if (document.readyState === "loading") {

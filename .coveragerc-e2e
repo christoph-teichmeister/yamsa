@@ -5,6 +5,8 @@
 [run]
 branch = true
 source = apps
+# pytest-xdist runs the tests in worker processes; without this their coverage is lost.
+patch = subprocess
 omit =
     */config/*
     */migrations/*
