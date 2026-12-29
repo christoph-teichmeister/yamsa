@@ -23,7 +23,7 @@ jobs:
         run: python -m pip install --upgrade pip uv
 
       - name: Cache uv downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/uv
           key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
@@ -74,14 +74,14 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22.23.4"
+          node-version: "22.24.0"
           cache: "yarn"
 
       - name: Install uv runtime tooling
         run: python -m pip install --upgrade pip uv
 
       - name: Cache uv downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/uv
           key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
@@ -161,7 +161,7 @@ jobs:
             --output code-coverage-results.md
 
       - name: Add Coverage PR Comment
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@v4.0.2
         if: github.event_name == 'pull_request'
         with:
           header: coverage-report
