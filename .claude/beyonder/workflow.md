@@ -43,7 +43,7 @@ name, one-writer rule, layer precedence). Every value not verified in step
 - Push policy: commit only — push and PR/MR creation stay with the dev (E-0029)
 - Squash policy: no squash — individual commits stay in the PR, merged with a merge commit
 
-<!-- TBD — team decisions, do not invent: Language in commits/PRs: English (per this file and docs/ai/workflow.md, both English). PR description format: see docs/ai/workflow.md § Commit & Pull Request Guidelines — describe change + rationale, link the issue, list validation commands, attach before/after screenshots for UI tweaks; PR title `#<issue-number>: <Short description>` or `<Short description>` if no linked issue. -->
+<!-- Language: commit messages English, PR descriptions German (AGENTS.md § Language). PR description format: see docs/ai/workflow.md § Commit & Pull Request Guidelines — describe change + rationale, link the issue, list validation commands, attach before/after screenshots for UI tweaks; PR title `#<issue-number>: <Short description>` or `<Short description>` if no linked issue. -->
 <!-- /owner: beyonder-setup -->
 
 <!-- owner: beyonder-setup -->
