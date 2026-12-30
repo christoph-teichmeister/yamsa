@@ -41,7 +41,7 @@ name, one-writer rule, layer precedence). Every value not verified in step
 - Message format: Conventional Commits (`feat: add split animation`, `fix: correct room balance`), imperative mood, scoped to a single concern
 - Granularity: one concern per commit
 - Push policy: commit only — push and PR/MR creation stay with the dev (E-0029)
-- Squash policy: no squash — individual commits stay in the PR, merged with a merge commit
+- Squash policy: squash merge only — each PR lands on `main` as a single commit (the repository allows no merge commits and no rebase merges)
 
 <!-- Language: commit messages English, PR descriptions German (AGENTS.md § Language). PR description format: see docs/ai/workflow.md § Commit & Pull Request Guidelines — describe change + rationale, link the issue, list validation commands, attach before/after screenshots for UI tweaks; PR title `#<issue-number>: <Short description>` or `<Short description>` if no linked issue. -->
 <!-- /owner: beyonder-setup -->
