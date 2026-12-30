@@ -26,10 +26,11 @@ if they change an agent's behavior in THIS project. -->
   does, where code came from, why a change is correct).
 - The rule cuts both ways: a missing constraint comment is as much a
   finding as narrative noise.
-- A comment may state the technical or domain reason for a deviation, but
-  must not claim consent, agreement, a decision or a review ("discussed",
-  "intentionally as agreed", "risk accepted", "tested manually", "team
-  decision"). Consent belongs, with a link, in the PR or ticket; the comment
+- A comment may state the technical or business reason for a deviation,
+  including that a group asked for it ("HR wants it this way", "Accounting
+  needs this order"). It must never claim that someone approved or checked
+  the code ("the devs said it is fine", "approved", "risk accepted", "tested
+  manually"). Approvals belong, with a link, in the PR or ticket; the comment
   may at most carry that link. This applies to the reasons given for `noqa`,
   `type: ignore`, `eslint-disable` and skipped tests too.
 
