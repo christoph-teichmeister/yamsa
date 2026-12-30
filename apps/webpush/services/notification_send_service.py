@@ -6,6 +6,7 @@ from pywebpush import WebPushException, webpush
 
 from apps.account.models import User
 from apps.webpush.models import WebpushInformation
+from apps.webpush.pinned_session import create_pinned_session
 from apps.webpush.validators import is_safe_push_endpoint
 
 logger = logging.getLogger(__name__)
@@ -33,16 +34,18 @@ class NotificationSendService:
             return None
 
         try:
-            return webpush(
-                subscription_info={
-                    "endpoint": web_push_info.endpoint,
-                    "keys": {"p256dh": web_push_info.p256dh, "auth": web_push_info.auth},
-                },
-                data=payload,
-                ttl=ttl,
-                timeout=PUSH_TIMEOUT_SECONDS,
-                **NotificationSendService._get_vapid_data(),
-            )
+            with create_pinned_session() as session:
+                return webpush(
+                    subscription_info={
+                        "endpoint": web_push_info.endpoint,
+                        "keys": {"p256dh": web_push_info.p256dh, "auth": web_push_info.auth},
+                    },
+                    data=payload,
+                    ttl=ttl,
+                    timeout=PUSH_TIMEOUT_SECONDS,
+                    requests_session=session,
+                    **NotificationSendService._get_vapid_data(),
+                )
         except WebPushException as e:
             # If the subscription has expired, delete it.
             if getattr(e, "response", None) and e.response.status_code == http.HTTPStatus.GONE:

@@ -11,8 +11,8 @@ def is_safe_push_endpoint(endpoint: str) -> bool:
     """True for an https URL whose host is not loopback, private, link-local or otherwise internal.
 
     The server POSTs to this URL on every push, so a stored endpoint is an SSRF vector.
-    ponytail: host names are judged by their text only; a public name that resolves to a private
-    address (DNS rebinding) still passes. Resolve and pin the address at send time if that matters.
+    Host names are judged by their text only; what they resolve to is checked when connecting
+    (see pinned_session).
     """
     try:
         parts = urlsplit(endpoint)
@@ -28,7 +28,12 @@ def is_safe_push_endpoint(endpoint: str) -> bool:
     except ValueError:
         return "." in host and not host.endswith(_INTERNAL_HOST_SUFFIXES)
 
-    return address.is_global
+    return is_public_address(address)
+
+
+def is_public_address(address: str | ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    address = ipaddress.ip_address(address)
+    return address.is_global and not address.is_multicast
 
 
 def validate_push_endpoint(endpoint: str) -> None:
