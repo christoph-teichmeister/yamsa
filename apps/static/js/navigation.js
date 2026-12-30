@@ -126,7 +126,9 @@ import "./invalid-field-reveal.js";
 
   const scrollDocumentToTop = () => {
     if (typeof window.scrollTo === 'function') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      // 'instant', not 'auto': base.css sets scroll-behavior: smooth, and an animated reset
+      // overrides whatever the reader scrolls on the new page until it finishes.
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       return;
     }
 
