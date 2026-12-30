@@ -21,6 +21,7 @@ class CapturingTransport(Transport):
         self.items: list[tuple[str, str]] = []
 
     def capture_envelope(self, envelope: Envelope) -> None:
+        self.items.append(("envelope_header", json.dumps(envelope.headers, default=str)))
         for item in envelope.items:
             self.items.append((item.type, item.payload.get_bytes().decode()))
 
