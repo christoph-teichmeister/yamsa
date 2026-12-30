@@ -5,12 +5,14 @@ ships an event scrubber. A new SDK option or integration has to be checked again
 """
 
 import logging
+import re
 from functools import partial
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.unraisablehook import UnraisablehookIntegration
+from sentry_sdk.utils import AnnotatedValue
 
 from apps.mcp.sentry_scrubbing import is_mcp_path, scrub_mcp_event
 
@@ -35,7 +37,20 @@ SENSITIVE_TERMS = (
     "connect.sid",
     "phpsessid",
     "symfony",
+    "share_hash",
 )
+
+# Whatever grants access by being known. URLs turn up in many places (request, Referer, breadcrumbs,
+# log messages, frame locals, span attributes), also percent-encoded inside `?next=`.
+SECRETS_IN_TEXT = re.compile(
+    r"(?P<prefix>(?:reset-password|room(?:/|%2F)share)(?:/|%2F)|token(?:=|%3D))[^?&#\s'\"]+"
+    # Room slugs: enough to join a room or to log in as one of its guests.
+    r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+    re.IGNORECASE,
+)
+# The same values as URL kwargs, which Django's frames hold in nested dicts that
+# `stack_frame_variables` does not look into.
+SECRET_URL_KWARGS = ("token", "guest_token", "share_hash")
 
 DATA_COLLECTION = {
     "user_info": True,
@@ -58,6 +73,22 @@ def _filter_keys(data: object) -> None:
             data[key] = "[Filtered]"
 
 
+def _scrub_secrets(data: object) -> object:
+    if isinstance(data, str):
+        return SECRETS_IN_TEXT.sub(lambda match: f"{match['prefix'] or ''}[Filtered]", data)
+    if isinstance(data, dict):
+        return {key: "[Filtered]" if key in SECRET_URL_KWARGS else _scrub_secrets(value) for key, value in data.items()}
+    if isinstance(data, (list, tuple)):
+        return [_scrub_secrets(value) for value in data]
+    if isinstance(data, AnnotatedValue):
+        return AnnotatedValue(_scrub_secrets(data.value), data.metadata)
+    return data
+
+
+def _before_send_span(span: dict, hint: dict) -> dict:
+    return _scrub_secrets(span)
+
+
 def _before_send(event: dict, hint: dict) -> dict:
     # `extra` and breadcrumb data come from `logging`'s `extra=`, which `data_collection` ignores.
     _filter_keys(event.get("extra"))
@@ -66,7 +97,7 @@ def _before_send(event: dict, hint: dict) -> dict:
     breadcrumbs = getattr(breadcrumbs, "value", breadcrumbs)
     for breadcrumb in breadcrumbs.get("values", []):
         _filter_keys(breadcrumb.get("data"))
-    return scrub_mcp_event(event, hint)
+    return _scrub_secrets(scrub_mcp_event(event, hint))
 
 
 def _traces_sampler(sampling_context: dict, *, sample_rate: float) -> float:
@@ -97,6 +128,7 @@ def init_sentry(*, traces_sample_rate: float, **options: object) -> None:
         # On by default: it would attach a stack with its locals to every message event.
         attach_stacktrace=False,
         before_send=_before_send,
+        before_send_span=_before_send_span,
         traces_sampler=partial(_traces_sampler, sample_rate=traces_sample_rate),
         **options,
     )

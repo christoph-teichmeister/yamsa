@@ -2,6 +2,7 @@
 
 import json
 import logging
+import uuid
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -9,6 +10,7 @@ import sentry_sdk
 from django.core.handlers.wsgi import WSGIHandler
 from django.core.signals import request_finished, request_started
 from django.db import close_old_connections
+from django.http import HttpRequest
 from django.test import RequestFactory
 
 from apps.account.models import User
@@ -165,3 +167,40 @@ class TestSentryPrivacy:
         for name in ("local", "breadcrumb", "extra", "body", "header"):
             assert _private(name) not in sentry.sent()
         assert sentry.of_type("log") == ""
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/account/reset-password/MQ/{secret}/",
+            "/account/reset-password/MQ/{secret}",
+            "/room/share/{secret}/",
+            "/account/login/?next=/account/reset-password/MQ/{secret}/",
+            "/account/login/?next=%2Froom%2Fshare%2F{secret}%2F",
+            "/account/register/?guest_token={secret}",
+            "/account/notifications/payment-reminder/unsubscribe/?token={secret}",
+            "/room/{room}/dashboard",
+            "/account/register/?room_slug={room}",
+        ],
+    )
+    def test_secrets_in_urls_reach_neither_errors_nor_traces(
+        self, sentry: CapturingTransport, wsgi: Callable[..., int], monkeypatch: pytest.MonkeyPatch, path: str
+    ) -> None:
+        secret = _private("url")
+        room = str(uuid.uuid4())
+        url = path.format(secret=secret, room=room)
+
+        def _crash(middleware: object, request: HttpRequest, *args: object) -> None:
+            logger.info("visiting %s", request.get_full_path(), extra={"url": request.build_absolute_uri()})
+            logger.error("failed on %s", request.path)
+            share_hash = _private("url")
+            message = f"{request.get_full_path()} {len(share_hash)}"
+            raise RuntimeError(message)
+
+        monkeypatch.setattr("django.middleware.csrf.CsrfViewMiddleware.process_view", _crash)
+
+        wsgi("GET", url, HTTP_REFERER=f"http://testserver{url}")
+
+        assert sentry.of_type("span")
+        assert sentry.of_type("event")
+        assert secret not in sentry.sent()
+        assert room not in sentry.sent()
