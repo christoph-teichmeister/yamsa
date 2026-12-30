@@ -1,3 +1,5 @@
+"""Expose the currency catalog to Django templates."""
+
 from django.http import HttpRequest
 
 from apps.currency.models import Currency

@@ -1,3 +1,5 @@
+"""Tests for per-currency balances in a room."""
+
 from decimal import Decimal
 
 import pytest
@@ -16,6 +18,8 @@ def _balance(owed_by_user: str, owed_to_user: str, currency_id: int = 1, sign: s
 
 
 class TestRoomBalance:
+    """Check net amounts, immutability, and separation of currencies."""
+
     def test_net_amount_is_what_the_user_gets_minus_what_the_user_owes(self) -> None:
         assert _balance("10.00", "25.50").net_amount == Decimal("15.50")
         assert _balance("25.50", "10.00").net_amount == Decimal("-15.50")
