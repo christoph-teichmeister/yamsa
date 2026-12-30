@@ -26,11 +26,17 @@ if they change an agent's behavior in THIS project. -->
   does, where code came from, why a change is correct).
 - The rule cuts both ways: a missing constraint comment is as much a
   finding as narrative noise.
+- A comment may state the technical or domain reason for a deviation, but
+  must not claim consent, agreement, a decision or a review ("discussed",
+  "intentionally as agreed", "risk accepted", "tested manually", "team
+  decision"). Consent belongs, with a link, in the PR or ticket; the comment
+  may at most carry that link. This applies to the reasons given for `noqa`,
+  `type: ignore`, `eslint-disable` and skipped tests too.
 
 ## Language
 
 - Code, code comments, commit messages: English.
-- Tickets and PR descriptions: German (team decision 2026-09-01).
+- Tickets and PR descriptions: German.
 
 <!-- TBD (collect with the team — do not invent): none currently — branch
 naming, commit format/granularity/push-policy/squash-policy and PR

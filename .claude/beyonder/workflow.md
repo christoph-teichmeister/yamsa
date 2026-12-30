@@ -9,7 +9,7 @@ name, one-writer rule, layer precedence). Every value not verified in step
 ## Branching
 
 - Base branch: `main`
-- Branch naming: `feature/#<n>-slug` | `bugfix/#<n>-slug` (team decision 2026-09-01; existing branches like `feature/some-feedback` predate this pattern)
+- Branch naming: `feature/#<n>-slug` | `bugfix/#<n>-slug` (existing branches like `feature/some-feedback` predate this pattern)
 - Ticket reference in the branch name: `#<n>` segment, or fall back to the PR title pattern `#<issue-number>: <description>` (docs/ai/workflow.md)
 <!-- /owner: beyonder-setup -->
 
@@ -41,7 +41,7 @@ name, one-writer rule, layer precedence). Every value not verified in step
 - Message format: Conventional Commits (`feat: add split animation`, `fix: correct room balance`), imperative mood, scoped to a single concern
 - Granularity: one concern per commit
 - Push policy: commit only — push and PR/MR creation stay with the dev (E-0029)
-- Squash policy: no squash — individual commits stay in the PR, merged with a merge commit (team decision 2026-09-01)
+- Squash policy: no squash — individual commits stay in the PR, merged with a merge commit
 
 <!-- TBD — team decisions, do not invent: Language in commits/PRs: English (per this file and docs/ai/workflow.md, both English). PR description format: see docs/ai/workflow.md § Commit & Pull Request Guidelines — describe change + rationale, link the issue, list validation commands, attach before/after screenshots for UI tweaks; PR title `#<issue-number>: <Short description>` or `<Short description>` if no linked issue. -->
 <!-- /owner: beyonder-setup -->
