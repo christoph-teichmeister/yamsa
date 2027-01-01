@@ -2581,10 +2581,3 @@ msgstr "Beleg gelöscht."
 
 msgid "Receipt uploaded successfully."
 msgstr "Beleg erfolgreich hochgeladen."
-
-#, python-brace-format
-#~ msgid "Webpush Information for {user}"
-#~ msgstr "Webpush-Information für {user}"
-
-#~ msgid "The push endpoint must be a public https URL."
-#~ msgstr "Der Push-Endpunkt muss eine öffentliche https-URL sein."
