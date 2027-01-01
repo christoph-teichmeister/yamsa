@@ -22,6 +22,8 @@ urlpatterns = [
     path("favicon.ico", FaviconRedirectView.as_view()),
     path("set-language/", account_views.SetLanguageView.as_view(), name="set_language"),
     path("", include("apps.core.urls")),
+    # After apps.core, whose service worker and offline views take precedence at the same URLs
+    path("", include("pwa_courier.urls")),
     # Django Admin, use {% url 'admin:index' %}
     path(f"{settings.ADMIN_URL}/", admin.site.urls),
     path("account/passkeys/", include("passkeys.urls")),
@@ -32,7 +34,6 @@ urlpatterns = [
     path("news/", include("apps.news.urls")),
     path("room/", include("apps.room.urls")),
     path("transaction/", include("apps.transaction.urls")),
-    path("webpush/", include("apps.webpush.urls")),
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
 ]
 

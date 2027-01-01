@@ -30,12 +30,12 @@ Two things a neighboring splitting app would not truthfully claim the same way:
 ## Operating Context
 
 - Django app (apps/: `account`, `room`, `transaction`, `debt`, `currency`, `importer`, `news`,
-  `webpush`, `mail`, `core`, `config`).
+  `mail`, `core`, `config`).
 - A room is the central object: members, transactions (expenses), debts (computed balances,
   settleable), categories, an activity/news feed, CSV export for transactions and debts.
 - `importer` app supports importing existing data into a room.
 - Charts (D3) for spend breakdown and trends.
-- Push notifications (`webpush`) and email (`mail`), including payment reminders.
+- Push notifications (`django-pwa-courier`) and email (`mail`), including payment reminders.
 - Multi-currency (`currency` app).
 
 ## Capabilities and Constraints

@@ -12,7 +12,6 @@ from apps.config.settings.base import (
     WEBPACK_LOADER,
     env,
 )
-from apps.config.settings.integrations import WEBPUSH_NOTIFICATION_CLASS
 from apps.config.settings.mail import MAILERS
 
 # TESTING
@@ -41,7 +40,6 @@ if env.bool("DJANGO_TESTING", False) or any(keyword in sys.argv for keyword in (
             "init_command": "PRAGMA journal_mode=WAL;",
         }
     TEST_RUN = True
-    WEBPUSH_NOTIFICATION_CLASS = "apps.webpush.dataclasses.TestNotification"
 
     # following settings will speed up the test runner:
 

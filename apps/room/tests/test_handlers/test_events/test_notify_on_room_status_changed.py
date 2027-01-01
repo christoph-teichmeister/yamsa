@@ -12,16 +12,12 @@ from apps.room.models import Room
 
 def _build_notification_stub(record: list[tuple[Any, Any]]) -> type:
     class DummyNotification:
-        class Payload:
-            def __init__(self, head: str, body: str, click_url: str = "") -> None:
-                self.head = head
-                self.body = body
-                self.click_url = click_url
+        def __init__(self, head: str, body: str, click_url: str = "") -> None:
+            self.head = head
+            self.body = body
+            self.click_url = click_url
 
-        def __init__(self, payload: "DummyNotification.Payload") -> None:
-            self.payload = payload
-
-        def send_to_user(self, user: User) -> None:
+        def send_to(self, user: User) -> None:
             record.append((self, user))
 
     return DummyNotification
@@ -46,10 +42,10 @@ def test_notification_sent_when_room_closes(
     assert len(notifications) == 1
     notification, recipient = notifications[0]
     assert recipient == guest_user
-    assert notification.payload.head == "Room closed"
+    assert notification.head == "Room closed"
     expected_url = reverse("room:detail", kwargs={"room_slug": room.slug})
-    assert notification.payload.click_url == expected_url
-    assert notification.payload.body == f'{user.name} closed "{room.name}"'
+    assert notification.click_url == expected_url
+    assert notification.body == f'{user.name} closed "{room.name}"'
 
 
 @pytest.mark.django_db
@@ -72,10 +68,10 @@ def test_notification_sent_when_room_reopens(
     assert len(notifications) == 1
     notification, recipient = notifications[0]
     assert recipient == guest_user
-    assert notification.payload.head == "Room re-opened"
+    assert notification.head == "Room re-opened"
     expected_url = reverse("room:detail", kwargs={"room_slug": room.slug})
-    assert notification.payload.click_url == expected_url
-    assert notification.payload.body == f'{user.name} opened "{room.name}"'
+    assert notification.click_url == expected_url
+    assert notification.body == f'{user.name} opened "{room.name}"'
 
 
 @pytest.mark.django_db
@@ -97,6 +93,6 @@ def test_notification_localizes_body_per_recipient_language(
 
     send_notification_on_room_status_changed(RoomStatusChanged.Context(room=room))
 
-    body_by_recipient = {recipient: notification.payload.body for notification, recipient in notifications}
+    body_by_recipient = {recipient: notification.body for notification, recipient in notifications}
     assert body_by_recipient[guest_user] == f'{user.name} closed "{room.name}"'
     assert body_by_recipient[another_user] == f'{user.name} hat "{room.name}" geschlossen'

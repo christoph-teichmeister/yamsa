@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from datetime import timedelta
 from io import BytesIO
+from types import SimpleNamespace
 
 import pytest
 from django.conf import settings
@@ -9,6 +10,8 @@ from django.test import RequestFactory
 from django.test.client import Client
 from django.utils import timezone
 from PIL import Image
+from pwa_courier.notifications import Notification
+from pwa_courier.settings import user_wants_push
 
 from apps.account.models import User
 from apps.account.tests.constants import DEFAULT_PASSWORD
@@ -23,6 +26,20 @@ from apps.transaction.tests.factories import ParentTransactionFactory
 @pytest.fixture
 def user(db: None) -> User:
     return UserFactory()
+
+
+@pytest.fixture
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[SimpleNamespace]:
+    """The push boundary: records what would be pushed to users who want it instead of calling a push service."""
+    sent = []
+
+    def record(notification: Notification, recipient: User) -> list:
+        if user_wants_push(recipient):
+            sent.append(SimpleNamespace(recipient=recipient, **vars(notification)))
+        return []
+
+    monkeypatch.setattr(Notification, "send_to", record)
+    return sent
 
 
 @pytest.fixture

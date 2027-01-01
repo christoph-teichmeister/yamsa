@@ -37,11 +37,10 @@ TEST_STRUCTURE_VALIDATOR_IGNORED_DIRECTORY_LIST = [
 
 # WEBPUSH
 # ------------------------------------------------------------------------------
-WEBPUSH_SETTINGS = {
+PWA_WEBPUSH = {
     "VAPID_PUBLIC_KEY": env("VAPID_PUBLIC_KEY"),
     "VAPID_PRIVATE_KEY": env("VAPID_PRIVATE_KEY"),
     "VAPID_ADMIN_EMAIL": env("VAPID_ADMIN_EMAIL"),
 }
-WEBPUSH_NOTIFICATION_CLASS = "apps.webpush.dataclasses.Notification"
 
 MAINTENANCE = env("MAINTENANCE")

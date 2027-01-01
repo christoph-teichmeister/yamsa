@@ -2,12 +2,12 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
+from pwa_courier.notifications import Notification
 
 from apps.account.utils.language import get_language_code_for_user
 from apps.core.event_loop.registry import message_registry
 from apps.debt.messages.events.debt_reminder_requested import DebtReminderRequested
 from apps.mail.services.manual_payment_reminder_mail_service import ManualPaymentReminderEmailService
-from apps.webpush.utils import Notification
 
 
 def _amount(context: DebtReminderRequested.Context) -> str:
@@ -25,12 +25,10 @@ def send_notification_on_debt_reminder_requested(context: DebtReminderRequested.
         )
 
     Notification(
-        payload=Notification.Payload(
-            head=head,
-            body=body,
-            click_url=reverse("debt:list", kwargs={"room_slug": debt.room.slug}),
-        ),
-    ).send_to_user(debt.debitor)
+        head=head,
+        body=body,
+        click_url=reverse("debt:list", kwargs={"room_slug": debt.room.slug}),
+    ).send_to(debt.debitor)
 
 
 @message_registry.register_event(event=DebtReminderRequested, atomic=False)

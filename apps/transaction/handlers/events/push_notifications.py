@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.formats import number_format
 from django.utils.translation import gettext as _
+from pwa_courier.notifications import Notification
 
 from apps.account.messages.events.user_removed_from_room import UserRemovedFromRoom
 from apps.account.models import User
@@ -20,7 +21,6 @@ from apps.transaction.messages.events.transaction import (
     TransactionsImported,
 )
 from apps.transaction.models import ChildTransaction
-from apps.webpush.utils import Notification
 
 
 def _amount(value: Decimal) -> str:
@@ -54,26 +54,24 @@ def send_notification_on_transaction_create(context: ParentTransactionCreated.Co
             head = _("Transaction created")
 
         return Notification(
-            payload=Notification.Payload(
-                head=head,
-                body=body,
-                click_url=reverse(
-                    viewname="transaction:detail",
-                    kwargs={"room_slug": parent_transaction.room.slug, "pk": parent_transaction.id},
-                ),
+            head=head,
+            body=body,
+            click_url=reverse(
+                viewname="transaction:detail",
+                kwargs={"room_slug": parent_transaction.room.slug, "pk": parent_transaction.id},
             ),
         )
 
     # If a user, who is not the creditor, created this transaction, notify the creditor
     if parent_transaction.created_by != parent_transaction.paid_by:
-        build_notification_for_user(parent_transaction.paid_by).send_to_user(parent_transaction.paid_by)
+        build_notification_for_user(parent_transaction.paid_by).send_to(parent_transaction.paid_by)
 
     for child_transaction in ChildTransaction.objects.filter(parent_transaction_id=parent_transaction.id):
         # If a user created this transaction on another ones behalf and is a debtor, do not notify them
         if child_transaction.paid_for in {parent_transaction.created_by, parent_transaction.paid_by}:
             continue
 
-        build_notification_for_user(child_transaction.paid_for).send_to_user(child_transaction.paid_for)
+        build_notification_for_user(child_transaction.paid_for).send_to(child_transaction.paid_for)
 
 
 @message_registry.register_event(event=ChildTransactionDeleted, atomic=False)
@@ -90,26 +88,24 @@ def send_notification_on_transaction_update(context: ParentTransactionUpdated.Co
             head = _("Transaction updated")
 
         return Notification(
-            payload=Notification.Payload(
-                head=head,
-                body=body,
-                click_url=reverse(
-                    viewname="transaction:detail",
-                    kwargs={"room_slug": parent_transaction.room.slug, "pk": parent_transaction.id},
-                ),
+            head=head,
+            body=body,
+            click_url=reverse(
+                viewname="transaction:detail",
+                kwargs={"room_slug": parent_transaction.room.slug, "pk": parent_transaction.id},
             ),
         )
 
     # If a user, who is not the creditor, updated this transaction, notify the creditor
     if parent_transaction.lastmodified_by != parent_transaction.paid_by:
-        build_notification_for_user(parent_transaction.paid_by).send_to_user(parent_transaction.paid_by)
+        build_notification_for_user(parent_transaction.paid_by).send_to(parent_transaction.paid_by)
 
     for child_transaction in ChildTransaction.objects.filter(parent_transaction_id=parent_transaction.id):
         # If a user updated this transaction on another ones behalf and is a debtor, do not notify them
         if parent_transaction.lastmodified_by == child_transaction.paid_for:
             continue
 
-        build_notification_for_user(child_transaction.paid_for).send_to_user(child_transaction.paid_for)
+        build_notification_for_user(child_transaction.paid_for).send_to(child_transaction.paid_for)
 
 
 @message_registry.register_event(event=ParentTransactionDeleted, atomic=False)
@@ -125,27 +121,25 @@ def send_notification_on_child_transaction_deleted(context: ParentTransactionDel
             head = _("Transaction deleted")
 
         return Notification(
-            payload=Notification.Payload(
-                head=head,
-                body=body,
-                click_url=reverse(
-                    viewname="transaction:list",
-                    kwargs={
-                        "room_slug": context.room.slug,
-                    },
-                ),
+            head=head,
+            body=body,
+            click_url=reverse(
+                viewname="transaction:list",
+                kwargs={
+                    "room_slug": context.room.slug,
+                },
             ),
         )
 
     if parent_transaction.paid_by != context.user_who_deleted:
-        build_notification_for_user(parent_transaction.paid_by).send_to_user(parent_transaction.paid_by)
+        build_notification_for_user(parent_transaction.paid_by).send_to(parent_transaction.paid_by)
 
     for debtor in context.debtors:
         # The deleter knows; someone else may have deleted it on the payer's or a debtor's behalf.
         if debtor == context.user_who_deleted:
             continue
 
-        build_notification_for_user(debtor).send_to_user(debtor)
+        build_notification_for_user(debtor).send_to(debtor)
 
 
 @message_registry.register_event(event=DebtSettled, atomic=False)
@@ -170,12 +164,10 @@ def send_notification_on_debt_settled(context: DebtSettled.Context) -> None:
         head = _("Debt settled")
 
     Notification(
-        payload=Notification.Payload(
-            head=head,
-            body=body,
-            click_url=reverse(viewname="debt:list", kwargs={"room_slug": debt.room.slug}),
-        ),
-    ).send_to_user(recipient)
+        head=head,
+        body=body,
+        click_url=reverse(viewname="debt:list", kwargs={"room_slug": debt.room.slug}),
+    ).send_to(recipient)
 
 
 @message_registry.register_event(event=DebtMarkedPaid, atomic=False)
@@ -190,12 +182,10 @@ def send_notification_on_debt_marked_paid(context: DebtMarkedPaid.Context) -> No
         )
 
     Notification(
-        payload=Notification.Payload(
-            head=head,
-            body=body,
-            click_url=reverse(viewname="debt:list", kwargs={"room_slug": debt.room.slug}),
-        ),
-    ).send_to_user(debt.creditor)
+        head=head,
+        body=body,
+        click_url=reverse(viewname="debt:list", kwargs={"room_slug": debt.room.slug}),
+    ).send_to(debt.creditor)
 
 
 @message_registry.register_event(event=DebtPaymentRejected, atomic=False)
@@ -210,12 +200,10 @@ def send_notification_on_debt_payment_rejected(context: DebtPaymentRejected.Cont
         )
 
     Notification(
-        payload=Notification.Payload(
-            head=head,
-            body=body,
-            click_url=reverse(viewname="debt:list", kwargs={"room_slug": debt.room.slug}),
-        ),
-    ).send_to_user(debt.debitor)
+        head=head,
+        body=body,
+        click_url=reverse(viewname="debt:list", kwargs={"room_slug": debt.room.slug}),
+    ).send_to(debt.debitor)
 
 
 @message_registry.register_event(event=UserRemovedFromRoom, atomic=False)
@@ -238,15 +226,13 @@ def send_notification_on_user_removed_from_room(context: UserRemovedFromRoom.Con
                 head = _("User removed")
 
         return Notification(
-            payload=Notification.Payload(
-                head=head,
-                body=body,
-                click_url=reverse(viewname="account:list", kwargs={"room_slug": context.room.slug}),
-            ),
+            head=head,
+            body=body,
+            click_url=reverse(viewname="account:list", kwargs={"room_slug": context.room.slug}),
         )
 
     for user in context.room.users.exclude(id=context.user_requesting_removal.id):
-        build_notification_for_user(user).send_to_user(user)
+        build_notification_for_user(user).send_to(user)
 
 
 @message_registry.register_event(event=TransactionsImported, atomic=False)
@@ -267,10 +253,8 @@ def send_notification_on_transactions_imported(context: TransactionsImported.Con
             )
 
         notification = Notification(
-            payload=Notification.Payload(
-                head=head,
-                body=body,
-                click_url=reverse(viewname="transaction:list", kwargs={"room_slug": room.slug}),
-            ),
+            head=head,
+            body=body,
+            click_url=reverse(viewname="transaction:list", kwargs={"room_slug": room.slug}),
         )
-        notification.send_to_user(user)
+        notification.send_to(user)

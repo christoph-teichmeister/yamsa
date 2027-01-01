@@ -499,6 +499,15 @@ wheels = [
 ]
 
 [[package]]
+name = "django-pwa-courier"
+version = "0.1.0"
+source = { git = "https://github.com/christoph-teichmeister/django-pwa-courier?rev=v0.1.0#aebedefbc06021417fb0d8dec52bedd91f298558" }
+dependencies = [
+    { name = "django" },
+    { name = "pywebpush" },
+]
+
+[[package]]
 name = "django-upgrade"
 version = "1.33.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1318,6 +1327,7 @@ dependencies = [
     { name = "django-minify-html" },
     { name = "django-passkeys" },
     { name = "django-pony-express" },
+    { name = "django-pwa-courier" },
     { name = "django-webpack-loader" },
     { name = "emoji" },
     { name = "gunicorn" },
@@ -1368,6 +1378,7 @@ requires-dist = [
     { name = "django-minify-html", specifier = "==1.*" },
     { name = "django-passkeys", specifier = "==2.*" },
     { name = "django-pony-express", specifier = "==3.*" },
+    { name = "django-pwa-courier", git = "https://github.com/christoph-teichmeister/django-pwa-courier?rev=v0.1.0" },
     { name = "django-upgrade", marker = "extra == 'dev'" },
     { name = "django-webpack-loader", specifier = "==3.*" },
     { name = "djlint", marker = "extra == 'dev'" },

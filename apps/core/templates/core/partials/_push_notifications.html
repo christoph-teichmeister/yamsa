@@ -1,0 +1,44 @@
+<script nonce="{{ csp_nonce }}">
+  (() => {
+    if (!('serviceWorker' in navigator)) {
+      return;
+    }
+
+    {% if request.user.wants_to_receive_webpush_notifications %}
+      // The package only re-confirms an existing subscription on load; a lost one has to be recreated.
+      // Only a missing one: subscribe() alerts when saving fails, which an offline page load would hit.
+      if ('Notification' in window && Notification.permission === 'granted') {
+        navigator.serviceWorker.ready.then(registration => registration.pushManager &&
+          registration.pushManager.getSubscription().then(subscription => subscription || window.pwaCourier.subscribe()));
+      }
+    {% endif %}
+
+    document.addEventListener('notificationsEnabled', event => {
+      // pwaCourier.subscribe() fires an event of the same name, without a value
+      if (!event.detail) {
+        return;
+      }
+
+      if (event.detail.value === true) {
+        if (!('Notification' in window)) {
+          return;
+        }
+        if (Notification.permission === 'default') {
+          // The event arrives with an htmx response, outside any gesture: ask on the next tap. iOS only
+          // prompts if subscribe() is called right in the handler, with nothing awaited before it.
+          document.addEventListener('click', () => window.pwaCourier.subscribe(), {once: true});
+        } else {
+          window.pwaCourier.subscribe();
+        }
+        return;
+      }
+
+      // Browser side only: the server drops the rows when the preference is saved. This also fires for
+      // another user's profile, which must not touch the viewer's stored row.
+      navigator.serviceWorker.ready
+        .then(registration => registration.pushManager && registration.pushManager.getSubscription())
+        .then(subscription => subscription && subscription.unsubscribe())
+        .catch(error => console.error('Unsubscribing failed:', error));
+    });
+  })();
+</script>

@@ -7,8 +7,9 @@ set -o errexit
 echo "" && echo "pip install --upgrade pip && pip install -U pip uv"
 pip install --upgrade pip && pip install -U pip uv
 
-echo "" && echo "uv export --locked --format=requirements.txt --no-dev --no-emit-project > /tmp/requirements.txt"
-uv export --locked --format=requirements.txt --no-dev --no-emit-project --output-file /tmp/requirements.txt
+# django-pwa-courier is a git dependency, which pip cannot hash-check: it comes in with `pip install .` below
+echo "" && echo "uv export --locked --format=requirements.txt --no-dev --no-emit-project --no-emit-package django-pwa-courier > /tmp/requirements.txt"
+uv export --locked --format=requirements.txt --no-dev --no-emit-project --no-emit-package django-pwa-courier --output-file /tmp/requirements.txt
 
 echo "" && echo "pip install --no-cache-dir -r /tmp/requirements.txt"
 pip install --no-cache-dir -r /tmp/requirements.txt

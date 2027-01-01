@@ -43,8 +43,8 @@ class EditUserForm(ModelForm):
         )
 
     def save(self, commit: bool = True) -> User:
-        # Remove stored webpush subscriptions when the user explicitly opts out.
+        # Remove stored push subscriptions when the user explicitly opts out.
         if self.cleaned_data["wants_to_receive_webpush_notifications"] is False:
-            self.instance.webpush_infos.all().delete()
+            self.instance.push_subscriptions.all().delete()
 
         return super().save(commit)

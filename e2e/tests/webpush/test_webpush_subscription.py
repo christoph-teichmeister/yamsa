@@ -6,11 +6,11 @@ import pytest
 from django.db import connection
 from django.urls import reverse
 from playwright.sync_api import Page
+from pwa_courier.models import PushSubscription
 
 from apps.account.models import User
 from apps.account.tests.constants import DEFAULT_PASSWORD
 from apps.account.tests.factories import UserFactory
-from apps.webpush.models import WebpushInformation
 from e2e.conftest import _login
 
 ENDPOINT = "https://push.example/endpoint-1"
@@ -45,13 +45,15 @@ class TestWebpushSubscription:
             match = re.search(r"X-CSRFToken['\"]?:\s*[`'\"]([^`'\"]+)", html)
             assert match, "subscribe script renders no CSRF token"
             headers["X-CSRFToken"] = match.group(1)
-        return page.request.post(f"{base_url}{reverse('webpush:save')}", data=body, headers=headers).status
+        return page.request.post(
+            f"{base_url}{reverse('pwa_courier:push_subscribe')}", data=body, headers=headers
+        ).status
 
     def test_an_anonymous_session_is_rejected_and_stores_nothing(self, page: Page, base_url: str) -> None:
         assert self._post(page, base_url, self._body(), with_csrf=False) == http.HTTPStatus.FORBIDDEN
 
         connection.close()
-        assert not WebpushInformation.objects.exists()
+        assert not PushSubscription.objects.exists()
 
     def test_a_signed_in_session_stores_the_subscription_for_itself_only(
         self, page: Page, base_url: str, profile_user: User
@@ -65,7 +67,7 @@ class TestWebpushSubscription:
 
         assert status == http.HTTPStatus.CREATED
         connection.close()
-        assert list(WebpushInformation.objects.values_list("user_id", flat=True)) == [profile_user.pk]
+        assert list(PushSubscription.objects.values_list("user_id", flat=True)) == [profile_user.pk]
 
     def test_a_malformed_body_is_a_client_error(self, page: Page, base_url: str, profile_user: User) -> None:
         _login(page, base_url, profile_user.email, DEFAULT_PASSWORD)
@@ -82,4 +84,4 @@ class TestWebpushSubscription:
         assert self._post(page, base_url, self._body(), with_csrf=False) == http.HTTPStatus.FORBIDDEN
 
         connection.close()
-        assert not WebpushInformation.objects.exists()
+        assert not PushSubscription.objects.exists()

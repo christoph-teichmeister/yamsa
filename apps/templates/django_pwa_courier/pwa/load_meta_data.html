@@ -1,0 +1,37 @@
+{% comment %}
+  Replaces the package's tags: yamsa needs a theme colour per colour scheme and exactly one
+  apple-touch-icon.
+{% endcomment %}
+{% with PWA_MANIFEST.icons|first as favicon %}
+  <!-- favicon -->
+  <link rel="icon" sizes="{{ favicon.sizes }}" href="{{ favicon.src }}">
+  <!-- Path to manifest.json -->
+  <link rel="manifest" href="{% url 'pwa_courier:manifest' %}">
+  <!-- Add to homescreen for Chrome on Android -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="{{ PWA_MANIFEST.name }}">
+  <!-- Chrome for Android theme color -->
+  <meta name="theme-color"
+        content="#eef1f7"
+        media="(prefers-color-scheme: light)">
+  <meta name="theme-color"
+        content="#14161b"
+        media="(prefers-color-scheme: dark)">
+  <!-- Add to homescreen for Safari on iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ PWA_MANIFEST.name }}">
+  <meta name="apple-mobile-web-app-status-bar-style"
+        content="black-translucent">
+  {% for icon in PWA_MANIFEST.icons %}
+    {% if icon.sizes == "180x180" %}<link rel="apple-touch-icon" href="{{ icon.src }}" sizes="180x180">{% endif %}
+  {% endfor %}
+  {% for splash in PWA_MANIFEST.splash_screens %}
+    <link href="{{ splash.src }}"
+          media="{{ splash.media }}"
+          rel="apple-touch-startup-image" />
+  {% endfor %}
+  <!-- Tile for Win8 -->
+  <meta name="msapplication-TileColor"
+        content="{{ PWA_MANIFEST.background_color }}">
+  <meta name="msapplication-TileImage" content="{{ favicon.src }}">
+{% endwith %}

@@ -90,12 +90,26 @@ list and the next delete finalise that room's expired rows, and `manage.py purge
 A toast can carry one action (`ToastQueue.add_with_action`): the button POSTs to the given URL, the timer pauses on
 hover and focus, and the text wraps.
 
+## PWA and web push
+
+`django-pwa-courier` (git dependency, pinned to a tag) provides the manifest, the base service worker (install,
+push, notification click), the `PushSubscription` model, the subscribe endpoint, `Notification(...).send_to(user)`
+and the template tags. yamsa adds:
+
+- `apps/templates/django_pwa_courier/pwa/load_meta_data.html` replaces the package's meta tags
+- `core/partials/_push_notifications.html` ties the profile toggle (`notificationsEnabled`) to `pwaCourier`
+- `apps/core/tests/test_push_security.py` holds the guarantees a package update must keep (CSRF, SSRF, endpoint
+  owner, timeout)
+- `apps/core/pwa_courier_messages.py` keeps the package's messages translatable; a package update that changes
+  one needs the new text there
+
 ## Offline: what the app promises without a connection
 
 Three pieces, in `apps/core` and `apps/static/js/offline.js`:
 
-**The service worker** (`core/pwa/serviceworker.js`, rendered by `ServiceWorkerView`) keeps two
-caches. Assets go to `yamsa-static-<version>`, shared by everyone. Documents go to
+**The service worker** (`core/pwa/serviceworker.js`, rendered by `ServiceWorkerView`, extends the one of
+`django-pwa-courier`) keeps two
+caches. Assets go to `yamsa-cache-v<version>`, shared by everyone. Documents go to
 `yamsa-pages-<version>-<scope>`, where the scope comes from `PwaScopeHeaderMiddleware` and names
 the signed-in account. Only one page cache exists at a time — that is how the worker recognises
 its own while offline, when it has no session to ask. Both are network-first: the cache is the

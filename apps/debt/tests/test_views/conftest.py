@@ -21,7 +21,7 @@ def debt(room: Room, user: User, debitor: User) -> Debt:
     return Debt.objects.get(room=room, settled=False)
 
 
-PUSH = "apps.webpush.utils.Notification.send_to_user"
+PUSH = "pwa_courier.notifications.Notification.send_to"
 
 
 def remind_url(debt: Debt) -> str:

@@ -5,6 +5,7 @@ from unittest import mock
 import pytest
 from django.test import Client
 from django.urls import reverse
+from pwa_courier.notifications import Notification
 
 from apps.account.models import User
 from apps.debt.models import Debt
@@ -13,7 +14,6 @@ from apps.room.models import Room
 from apps.transaction.models import ChildTransaction, ParentTransaction
 from apps.transaction.tests.conftest import create_parent_transaction_with_optimisation
 from apps.transaction.tests.factories import ChildTransactionFactory, ParentTransactionFactory
-from apps.webpush.utils import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -72,7 +72,7 @@ def test_removing_the_last_share_reports_what_the_transaction_carried(
     )
     amount_and_sign = f"({parent_transaction.value}{parent_transaction.currency.sign})"
 
-    with mock.patch.object(Notification, "send_to_user") as mocked_send:
+    with mock.patch.object(Notification, "send_to") as mocked_send:
         authenticated_client.post(
             reverse(
                 "transaction:child-transaction-delete",
