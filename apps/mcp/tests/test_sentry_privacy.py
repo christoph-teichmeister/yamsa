@@ -3,18 +3,12 @@
 import json
 import logging
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 
 import pytest
-import sentry_sdk
-from django.core.handlers.wsgi import WSGIHandler
-from django.core.signals import request_finished, request_started
-from django.db import close_old_connections
 from django.http import HttpRequest
-from django.test import RequestFactory
 
 from apps.account.models import User
-from apps.config.sentry import init_sentry
 from apps.mcp.services.tool_registry import McpToolRegistry
 from apps.mcp.tests.conftest import CapturingTransport
 
@@ -24,35 +18,6 @@ logger = logging.getLogger("apps.tests.sentry")
 def _private(name: str) -> str:
     # Put together at runtime: a literal would be sent along as the source line of a stack frame.
     return f"private-{name}"
-
-
-@pytest.fixture
-def sentry() -> Iterator[CapturingTransport]:
-    transport = CapturingTransport()
-    # What Django's own test client does, or the connection with the test's transaction is closed.
-    request_started.disconnect(close_old_connections)
-    request_finished.disconnect(close_old_connections)
-    init_sentry(dsn="https://public@sentry.invalid/1", transport=transport, traces_sample_rate=1.0)
-    yield transport
-    sentry_sdk.get_client().close()
-    sentry_sdk.get_global_scope().set_client(None)
-    request_started.connect(close_old_connections)
-    request_finished.connect(close_old_connections)
-
-
-@pytest.fixture
-def wsgi(settings: object) -> Callable[..., int]:
-    settings.ALLOWED_HOSTS = ["testserver"]
-
-    def _request(method: str, path: str, body: str = "", content_type: str = "application/json", **meta: str) -> int:
-        environ = RequestFactory().generic(method, path, body, content_type, **meta).environ
-        status: list[str] = []
-        response = WSGIHandler()(environ, lambda line, headers, exc_info=None: status.append(line))
-        b"".join(response)
-        response.close()
-        return int(status[0].split()[0])
-
-    return _request
 
 
 def _call_tool(wsgi: Callable[..., int], token: str) -> int:

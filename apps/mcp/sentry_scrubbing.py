@@ -1,6 +1,6 @@
 """Strip everything from a Sentry event of an MCP request that could carry a token or user data.
 
-Sentry collects headers, user data and stack frame locals (`apps/config/sentry.py`), so without this
+Sentry collects headers, user data and exception messages (`apps/config/sentry.py`), so without this
 it would ship them for the MCP endpoint and the new token's page too. This covers error events only;
 MCP requests are kept out of tracing by the traces sampler.
 """
