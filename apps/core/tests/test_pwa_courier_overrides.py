@@ -7,6 +7,8 @@ from django.test import Client
 from django.urls import reverse
 from pwa_courier.models import PushSubscription
 
+from apps.account.models import User
+from apps.account.tests.factories import GuestUserFactory
 from apps.core import pwa_courier_messages
 
 
@@ -51,3 +53,13 @@ def test_the_listed_translations_still_exist_in_the_package(message: str) -> Non
     listed = Path(pwa_courier_messages.__file__).read_text()
     msgid = message.removeprefix("translate '").removesuffix("'").replace("{{ name }}", "%(name)s")
     assert msgid in listed
+
+
+@pytest.mark.django_db
+def test_the_install_hint_is_for_full_accounts_and_uses_the_short_name(client: Client, user: User) -> None:
+    client.force_login(user)
+    body = client.get(reverse("core:welcome"), follow=True).content.decode()
+    assert "To get notifications from yamsa, tap" in body
+
+    client.force_login(GuestUserFactory())
+    assert "pwa-ios-install-hint" not in client.get(reverse("core:welcome"), follow=True).content.decode()
