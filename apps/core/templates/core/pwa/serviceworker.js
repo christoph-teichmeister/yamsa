@@ -2,6 +2,41 @@
 {% block precache %}...JSON.parse('{{ precache_urls|escapejs }}'),{% endblock %}
 
 {% block fetch %}
+// Registered before the package's handler, which this one replaces: a page opened before the deploy,
+// or a file shown in the window, has no listener for the redirect message and needs navigate().
+const askPageToOpen = (client, url) => new Promise((resolve) => {
+  const channel = new MessageChannel();
+  const timer = setTimeout(() => resolve(false), 1000);
+  channel.port1.onmessage = () => {
+    clearTimeout(timer);
+    resolve(true);
+  };
+  client.postMessage({ action: "redirect-from-notificationclick", url }, [channel.port2]);
+});
+
+const openNotificationUrl = async (url) => {
+  const [client] = await clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (!client) {
+    return clients.openWindow(url);
+  }
+  try {
+    const focused = await client.focus();
+    if (!(await askPageToOpen(focused, url))) {
+      await focused.navigate(url);
+    }
+  } catch (error) {
+    return clients.openWindow(url);
+  }
+};
+
+self.addEventListener("notificationclick", (event) => {
+  event.stopImmediatePropagation();
+  event.notification.close();
+  const { actionClickUrls = [], notificationClickUrl } = event.notification.data || {};
+  const action = event.action && actionClickUrls.find((item) => item.action === event.action);
+  event.waitUntil(openNotificationUrl((action && action.url) || notificationClickUrl || "/"));
+});
+
 const OFFLINE_URL = offlineUrl;
 // Filled by the package worker's install handler
 const STATIC_CACHE_NAME = staticCacheName;

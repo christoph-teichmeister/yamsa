@@ -354,3 +354,8 @@ html {
         opacity: 1 !important;
     }
 }
+
+/* The package pins its iOS install hint to the bottom edge, over the bottom navigation (inline style) */
+#pwa-ios-install-hint {
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
+}

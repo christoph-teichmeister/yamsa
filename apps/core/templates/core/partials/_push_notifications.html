@@ -4,12 +4,42 @@
       return;
     }
 
+    // Tells the worker this page will follow the redirect (the package's listener does the redirect)
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data && event.data.action === 'redirect-from-notificationclick' && event.ports[0]) {
+        event.ports[0].postMessage('ok');
+      }
+    });
+
     {% if request.user.wants_to_receive_webpush_notifications %}
-      // The package only re-confirms an existing subscription on load; a lost one has to be recreated.
-      // Only a missing one: subscribe() alerts when saving fails, which an offline page load would hit.
+      // The package only re-confirms an existing subscription on load; a lost one is recreated here.
+      // Not through pwaCourier.subscribe(): it alerts when saving fails, on every page load.
+      const recreateSubscription = async () => {
+        const registration = await navigator.serviceWorker.ready;
+        if (!registration.pushManager || await registration.pushManager.getSubscription()) {
+          return;
+        }
+        const key = '{{ core.VAPID_PUBLIC_KEY|escapejs }}';
+        const padded = (key + '='.repeat((4 - key.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          ...(key && {applicationServerKey: Uint8Array.from(window.atob(padded), char => char.charCodeAt(0))}),
+        });
+        const browser = navigator.userAgent.match(/(firefox|msie|chrome|safari|trident)/i);
+        await fetch('{% url "pwa_courier:push_subscribe" %}', {
+          method: 'POST',
+          body: JSON.stringify({
+            status_type: 'subscribe',
+            subscription: subscription.toJSON(),
+            browser: browser ? browser[0].toLowerCase() : 'unknown',
+            user_agent: navigator.userAgent.slice(0, 500),
+          }),
+          headers: {'content-type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+          credentials: 'include',
+        });
+      };
       if ('Notification' in window && Notification.permission === 'granted') {
-        navigator.serviceWorker.ready.then(registration => registration.pushManager &&
-          registration.pushManager.getSubscription().then(subscription => subscription || window.pwaCourier.subscribe()));
+        recreateSubscription().catch(error => console.error('Recreating push subscription failed:', error));
       }
     {% endif %}
 

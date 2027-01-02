@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.templatetags.static import static as staticfiles_url
 from django.urls import include, path
 from django.views.generic import RedirectView
+from pwa_courier import views as pwa_courier_views
 
 from apps.account import views as account_views
 from apps.core.views import server_error_view
@@ -18,12 +19,22 @@ class FaviconRedirectView(RedirectView):
         return staticfiles_url("images/favicon.ico")
 
 
+# Not include("pwa_courier.urls"): that would publish the unused /handle-protocol/ page
+pwa_courier_urlpatterns = [
+    path("manifest.json", pwa_courier_views.ManifestView.as_view(), name="manifest"),
+    path("serviceworker.js", pwa_courier_views.ServiceWorkerView.as_view(), name="serviceworker"),
+    path("offline/", pwa_courier_views.OfflineView.as_view(), name="offline"),
+    path("push/subscribe/", pwa_courier_views.PushSubscribeView.as_view(), name="push_subscribe"),
+    # Pages opened or cached before the switch still post here
+    path("webpush/save/", pwa_courier_views.PushSubscribeView.as_view()),
+]
+
 urlpatterns = [
     path("favicon.ico", FaviconRedirectView.as_view()),
     path("set-language/", account_views.SetLanguageView.as_view(), name="set_language"),
     path("", include("apps.core.urls")),
     # After apps.core, whose service worker and offline views take precedence at the same URLs
-    path("", include("pwa_courier.urls")),
+    path("", include((pwa_courier_urlpatterns, "pwa_courier"))),
     # Django Admin, use {% url 'admin:index' %}
     path(f"{settings.ADMIN_URL}/", admin.site.urls),
     path("account/passkeys/", include("passkeys.urls")),

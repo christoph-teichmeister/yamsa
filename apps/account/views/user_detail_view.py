@@ -38,7 +38,9 @@ class UserDetailView(mixins.LoginRequiredMixin, generic.DetailView):
 
     def get(self, request: HttpRequest, *args: object, **kwargs: object) -> HttpResponse:
         response = super().get(request, *args, **kwargs)
-        response["HX-Trigger"] = json.dumps(
-            {"notificationsEnabled": self.object.wants_to_receive_webpush_notifications}
-        )
+        # Only for the own profile: the trigger (un)subscribes the viewing browser
+        if request.user.id == self.object.id:
+            response["HX-Trigger"] = json.dumps(
+                {"notificationsEnabled": self.object.wants_to_receive_webpush_notifications}
+            )
         return response

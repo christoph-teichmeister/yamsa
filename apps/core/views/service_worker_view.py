@@ -21,6 +21,8 @@ class ServiceWorkerView(PwaCourierServiceWorkerView):
         cache_version = resolve_cache_version()
 
         context.update(
+            # The worker is public, the admin path is a secret: never print it
+            PWA_ADMIN_URL="",
             # Per release, unlike the package's static setting; the package names its asset cache from it
             PWA_CACHE_VERSION=cache_version,
             # Trailing separator included: the worker cannot know the current visitor while it is

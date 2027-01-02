@@ -4,7 +4,9 @@
 {% endcomment %}
 {% with PWA_MANIFEST.icons|first as favicon %}
   <!-- favicon -->
-  <link rel="icon" sizes="{{ favicon.sizes }}" href="{{ favicon.src }}">
+  <link rel="icon"
+        sizes="{{ favicon.sizes }}"
+        href="{{ favicon.src }}{% if PWA_ICON_VERSION %}?v={{ PWA_ICON_VERSION }}{% endif %}">
   <!-- Path to manifest.json -->
   <link rel="manifest" href="{% url 'pwa_courier:manifest' %}">
   <!-- Add to homescreen for Chrome on Android -->
@@ -23,15 +25,20 @@
   <meta name="apple-mobile-web-app-status-bar-style"
         content="black-translucent">
   {% for icon in PWA_MANIFEST.icons %}
-    {% if icon.sizes == "180x180" %}<link rel="apple-touch-icon" href="{{ icon.src }}" sizes="180x180">{% endif %}
+    {% if icon.sizes == "180x180" %}
+      <link rel="apple-touch-icon"
+            href="{{ icon.src }}{% if PWA_ICON_VERSION %}?v={{ PWA_ICON_VERSION }}{% endif %}"
+            sizes="180x180">
+    {% endif %}
   {% endfor %}
   {% for splash in PWA_MANIFEST.splash_screens %}
-    <link href="{{ splash.src }}"
+    <link href="{{ splash.src }}{% if PWA_ICON_VERSION %}?v={{ PWA_ICON_VERSION }}{% endif %}"
           media="{{ splash.media }}"
           rel="apple-touch-startup-image" />
   {% endfor %}
   <!-- Tile for Win8 -->
   <meta name="msapplication-TileColor"
         content="{{ PWA_MANIFEST.background_color }}">
-  <meta name="msapplication-TileImage" content="{{ favicon.src }}">
+  <meta name="msapplication-TileImage"
+        content="{{ favicon.src }}{% if PWA_ICON_VERSION %}?v={{ PWA_ICON_VERSION }}{% endif %}">
 {% endwith %}

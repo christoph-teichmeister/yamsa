@@ -521,6 +521,9 @@ msgstr "Deine Benachrichtigungseinstellungen für diesen Browser konnten nicht g
 msgid "To get notifications from %(name)s, tap Share and then \"Add to Home Screen\"."
 msgstr "Um Benachrichtigungen von %(name)s zu erhalten, tippe auf Teilen und dann auf \"Zum Home-Bildschirm\"."
 
+msgid "The push endpoint must be a public https URL."
+msgstr "Der Push-Endpunkt muss eine öffentliche https-URL sein."
+
 msgid "Open"
 msgstr "Offen"
 
