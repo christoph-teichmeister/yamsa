@@ -5,6 +5,7 @@ import pytest
 from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
+from pwa_courier.notifications import Notification
 
 from apps.account.models import User
 from apps.news.models import News
@@ -12,7 +13,6 @@ from apps.room.models import Room
 from apps.transaction.models import ChildTransaction, ParentTransaction
 from apps.transaction.services.transaction_deletion_service import TransactionDeletionService
 from apps.transaction.tests.conftest import delete_url, let_window_pass
-from apps.webpush.utils import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -32,7 +32,7 @@ class TestFinalise:
         authenticated_client.post(delete_url(room, shared_expense))
         let_window_pass(shared_expense)
 
-        with mock.patch.object(Notification, "send_to_user") as send:
+        with mock.patch.object(Notification, "send_to") as send:
             assert TransactionDeletionService.finalise_expired() == 1
             notified_after_first_run = send.call_count
             assert TransactionDeletionService.finalise_expired() == 0

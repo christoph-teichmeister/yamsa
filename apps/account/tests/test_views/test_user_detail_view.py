@@ -198,3 +198,16 @@ def test_other_profile_without_picture_offers_no_dialog(
     content = response.content.decode()
     # An initial has nothing to enlarge, so it stays a plain avatar rather than a dead control.
     assert "profile-photo-preview-dialog" not in content
+
+
+@pytest.mark.django_db
+def test_only_the_own_profile_touches_the_browser_subscription(
+    authenticated_client: Client, user: User, room: Room, superuser: User
+) -> None:
+    room.users.add(superuser)
+
+    own = authenticated_client.get(reverse("account:detail", args=(user.id,)))
+    other = authenticated_client.get(reverse("account:detail", args=(superuser.id,)))
+
+    assert "notificationsEnabled" in own.headers["HX-Trigger"]
+    assert "HX-Trigger" not in other.headers

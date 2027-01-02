@@ -110,7 +110,26 @@ def _traces_sampler(sampling_context: dict, *, sample_rate: float) -> float:
     return sample_rate if parent_sampled is None else float(parent_sampled)
 
 
+class PushTracebackFilter(logging.Filter):
+    """Keeps push secrets out of Sentry.
+
+    The package logs a failed push with its traceback, whose locals are the subscription secrets and the text of
+    the notification. Only the exception type may leave, as a warning (breadcrumb, no event).
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.exc_info:
+            record.msg = f"{record.msg}: {record.exc_info[0].__name__}"
+            record.levelno, record.levelname = logging.WARNING, logging.getLevelName(logging.WARNING)
+            record.exc_info = record.exc_text = None
+        return True
+
+
+_push_traceback_filter = PushTracebackFilter()
+
+
 def init_sentry(*, traces_sample_rate: float, **options: object) -> None:
+    logging.getLogger("pwa_courier.notifications").addFilter(_push_traceback_filter)
     sentry_sdk.init(
         integrations=(
             LoggingIntegration(

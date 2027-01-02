@@ -12,16 +12,14 @@ from apps.core.views.service_worker_view import ServiceWorkerView
 
 class TestServiceWorkerView:
     @override_settings(
-        MANIFEST={
+        PWA_MANIFEST={
             "icons": [{"src": "/static/images/icons/icon.png"}],
             "splash_screens": [{"src": "/static/images/splash/splash.png"}],
         },
         PWA_SERVICE_WORKER={
             "cache_prefix": "test-prefix",
-            "offline_url": "/offline-custom/",
             "precache_static": ["app.css", "", None],
             "precache_bundles": {"navigation": "js", "": "js"},
-            "static_url_prefix": "/custom-static/",
         },
         STATIC_URL="/static/",
         RELEASE="release/1",
@@ -30,24 +28,19 @@ class TestServiceWorkerView:
         view = ServiceWorkerView()
         context = view.get_context_data()
 
-        assert context["cache_name"] == "test-prefix-static-release-1"
+        assert context["PWA_CACHE_VERSION"] == "release-1"
         assert context["cache_prefix"] == "test-prefix"
-        assert context["offline_url"] == "/offline-custom/"
-        assert context["static_url_prefix"] == "/custom-static/"
 
         precache_urls = json.loads(context["precache_urls"])
         assert precache_urls == [
-            "/offline-custom/",
             "/static/app.css",
-            "/static/images/icons/icon.png",
             "/static/images/splash/splash.png",
             "http://localhost/static/webpack_bundles/test.bundle.js",
         ]
 
     @override_settings(
-        MANIFEST={},
+        PWA_MANIFEST={},
         PWA_SERVICE_WORKER={
-            "offline_url": "/offline/",
             "precache_static": ["base.css"],
             "precache_bundles": {},
         },
@@ -58,7 +51,7 @@ class TestServiceWorkerView:
 
         precache_urls = json.loads(ServiceWorkerView().get_context_data()["precache_urls"])
 
-        assert precache_urls == ["/offline/", "/static/base.css.deadbeef.css"]
+        assert precache_urls == ["/static/base.css.deadbeef.css"]
 
     def test_service_worker_precaches_every_asset_the_page_pulls_in(self) -> None:
         """An asset the page asks for but the worker skips is a page that loses it offline."""
@@ -97,3 +90,17 @@ class TestServiceWorkerView:
         assert "const scope = response.headers.get(SCOPE_HEADER);" in script
         assert "networkFirstAsset" in script
         assert "STATIC_CACHE_NAME" in script
+
+    def test_the_package_worker_is_extended_not_replaced(self, client: Client) -> None:
+        """The URL browsers registered before keeps serving the worker, now built on the package's."""
+        response = client.get("/serviceworker.js")
+        script = response.content.decode()
+
+        assert response.headers["Service-Worker-Allowed"] == "/"
+        assert "no-store" in response.headers["Cache-Control"]
+        assert 'self.addEventListener("push"' in script
+        assert 'self.addEventListener("notificationclick"' in script
+        assert 'self.addEventListener("sync"' in script
+        assert script.count('self.addEventListener("fetch"') == 1
+        assert re.search(r"const staticCacheName = `\$\{cachePrefix\}v.+`;", script)
+        assert "const STATIC_CACHE_NAME = staticCacheName;" in script

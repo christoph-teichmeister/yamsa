@@ -10,9 +10,10 @@ from django.views import generic
 
 from apps.account.constants import LANGUAGE_SESSION_KEY, SESSION_TTL_SESSION_KEY
 from apps.account.forms import LoginForm
+from apps.account.views.mixins.full_reload_redirect import FullReloadRedirectMixin
 
 
-class LogInUserView(generic.FormView):
+class LogInUserView(FullReloadRedirectMixin, generic.FormView):
     template_name = "account/login.html"
     form_class = LoginForm
 

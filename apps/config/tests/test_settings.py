@@ -17,5 +17,4 @@ class TestSettingsPackage:
 
     def test_testing_overrides_win_over_base_values(self) -> None:
         assert settings.PASSWORD_HASHERS == ("django.contrib.auth.hashers.MD5PasswordHasher",)
-        assert settings.WEBPUSH_NOTIFICATION_CLASS == "apps.webpush.dataclasses.TestNotification"
         assert settings.MAILERS["default"]["BACKEND"] == "django.core.mail.backends.locmem.EmailBackend"

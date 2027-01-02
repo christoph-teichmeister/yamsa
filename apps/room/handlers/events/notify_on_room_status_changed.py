@@ -1,12 +1,12 @@
 from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
+from pwa_courier.notifications import Notification
 
 from apps.account.utils.language import get_language_code_for_user
 from apps.core.event_loop.registry import message_registry
 from apps.room.messages.events.room_status_changed import RoomStatusChanged
 from apps.room.models import Room
-from apps.webpush.utils import Notification
 
 
 @message_registry.register_event(event=RoomStatusChanged, atomic=False)
@@ -21,12 +21,10 @@ def send_notification_on_room_status_changed(context: RoomStatusChanged.Context)
                 body = _('{editor} closed "{room}"').format(editor=room.lastmodified_by.name, room=room.name)
 
             Notification(
-                payload=Notification.Payload(
-                    head=head,
-                    body=body,
-                    click_url=reverse("room:detail", kwargs={"room_slug": room.slug}),
-                ),
-            ).send_to_user(user)
+                head=head,
+                body=body,
+                click_url=reverse("room:detail", kwargs={"room_slug": room.slug}),
+            ).send_to(user)
 
     # Notify users when a room is reopened
     if room.status == Room.StatusChoices.OPEN:
@@ -36,9 +34,7 @@ def send_notification_on_room_status_changed(context: RoomStatusChanged.Context)
                 body = _('{editor} opened "{room}"').format(editor=room.lastmodified_by.name, room=room.name)
 
             Notification(
-                payload=Notification.Payload(
-                    head=head,
-                    body=body,
-                    click_url=reverse("room:detail", kwargs={"room_slug": room.slug}),
-                ),
-            ).send_to_user(user)
+                head=head,
+                body=body,
+                click_url=reverse("room:detail", kwargs={"room_slug": room.slug}),
+            ).send_to(user)

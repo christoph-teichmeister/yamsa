@@ -10,6 +10,7 @@ from apps.account.forms import RegisterForm
 from apps.account.messages.commands.send_post_register_email import SendPostRegisterEmail
 from apps.account.models import User
 from apps.account.utils.guest_registration_token import decode_guest_registration_token
+from apps.account.views.mixins.full_reload_redirect import FullReloadRedirectMixin
 from apps.core.event_loop.runner import handle_message
 from apps.room.constants import SHARED_ROOM_SLUG_SESSION_KEY
 from apps.room.models import Room, UserConnectionToRoom
@@ -17,7 +18,7 @@ from apps.room.models import Room, UserConnectionToRoom
 logger = logging.getLogger(__name__)
 
 
-class RegisterUserView(generic.CreateView):
+class RegisterUserView(FullReloadRedirectMixin, generic.CreateView):
     template_name = "account/register.html"
     form_class = RegisterForm
 

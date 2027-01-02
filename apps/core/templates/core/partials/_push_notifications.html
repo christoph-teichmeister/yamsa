@@ -1,0 +1,78 @@
+<script nonce="{{ csp_nonce }}">
+  (() => {
+    if (!('serviceWorker' in navigator)) {
+      return;
+    }
+
+    // Tells the worker this page will follow the redirect (the package's listener does the redirect)
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data && event.data.action === 'redirect-from-notificationclick' && event.ports[0]) {
+        event.ports[0].postMessage('ok');
+      }
+    });
+
+    // Quiet counterpart of pwaCourier.subscribe(), which alerts on every failure. Only with permission granted.
+    const syncSubscription = async (onlyIfMissing) => {
+      const registration = await navigator.serviceWorker.ready;
+      if (!registration.pushManager) {
+        return;
+      }
+      const existing = await registration.pushManager.getSubscription();
+      if (existing && onlyIfMissing) {
+        return;
+      }
+      const key = '{{ core.VAPID_PUBLIC_KEY|escapejs }}';
+      const padded = (key + '='.repeat((4 - key.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+      const subscription = existing || await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        ...(key && {applicationServerKey: Uint8Array.from(window.atob(padded), char => char.charCodeAt(0))}),
+      });
+      const browser = navigator.userAgent.match(/(firefox|msie|chrome|safari|trident)/i);
+      await fetch('{% url "pwa_courier:push_subscribe" %}', {
+        method: 'POST',
+        body: JSON.stringify({
+          status_type: 'subscribe',
+          subscription: subscription.toJSON(),
+          browser: browser ? browser[0].toLowerCase() : 'unknown',
+          user_agent: navigator.userAgent.slice(0, 500),
+        }),
+        headers: {'content-type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        credentials: 'include',
+      });
+    };
+
+    {% if request.user.wants_to_receive_webpush_notifications %}
+      // The package only re-confirms an existing subscription on load; a lost one is recreated here
+      if ('Notification' in window && Notification.permission === 'granted') {
+        syncSubscription(true).catch(error => console.error('Saving push subscription failed:', error));
+      }
+    {% endif %}
+
+    document.addEventListener('notificationsEnabled', event => {
+      // pwaCourier.subscribe() fires an event of the same name, without a value
+      if (!event.detail) {
+        return;
+      }
+
+      if (event.detail.value === true) {
+        if (!('Notification' in window)) {
+          return;
+        }
+        if (Notification.permission === 'default') {
+          // The event arrives with an htmx response, outside any gesture: ask on the next tap. iOS only
+          // prompts if subscribe() is called right in the handler, with nothing awaited before it.
+          document.addEventListener('click', () => window.pwaCourier.subscribe(), {once: true});
+        } else if (Notification.permission === 'granted') {
+          syncSubscription(false).catch(error => console.error('Saving push subscription failed:', error));
+        }
+        return;
+      }
+
+      // Browser side only: the server drops the rows when the preference is saved.
+      navigator.serviceWorker.ready
+        .then(registration => registration.pushManager && registration.pushManager.getSubscription())
+        .then(subscription => subscription && subscription.unsubscribe())
+        .catch(error => console.error('Unsubscribing failed:', error));
+    });
+  })();
+</script>

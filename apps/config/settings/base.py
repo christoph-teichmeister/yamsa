@@ -123,6 +123,7 @@ THIRD_PARTY_APPS = (
     "django_minify_html",
     "django_pony_express",
     "passkeys",
+    "apps.config.pwa_courier_app.PwaCourierConfig",
     "webpack_loader",
 )
 
@@ -137,7 +138,6 @@ LOCAL_APPS = (
     "apps.news",
     "apps.room",
     "apps.transaction",
-    "apps.webpush",
 )
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps

@@ -4,6 +4,7 @@ from unittest import mock
 
 import pytest
 from django.test import Client
+from pwa_courier.notifications import Notification
 
 from apps.account.models import User
 from apps.account.tests.factories import UserFactory
@@ -14,7 +15,6 @@ from apps.room.tests.factories import RoomFactory
 from apps.transaction.models import ParentTransaction
 from apps.transaction.services.transaction_deletion_service import TransactionDeletionService
 from apps.transaction.tests.conftest import delete_url, let_window_pass, restore_url
-from apps.webpush.utils import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -41,7 +41,7 @@ class TestRestore:
     def test_nobody_is_ever_told_of_an_undone_delete(
         self, authenticated_client: Client, room: Room, shared_expense: ParentTransaction
     ) -> None:
-        with mock.patch.object(Notification, "send_to_user") as send:
+        with mock.patch.object(Notification, "send_to") as send:
             authenticated_client.post(delete_url(room, shared_expense))
             authenticated_client.post(restore_url(room, shared_expense))
             TransactionDeletionService.finalise_expired()

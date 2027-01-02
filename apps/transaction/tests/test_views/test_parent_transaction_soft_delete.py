@@ -3,6 +3,7 @@ from unittest import mock
 
 import pytest
 from django.test import Client
+from pwa_courier.notifications import Notification
 
 from apps.core.middleware.toast_middleware import ToastMiddleware
 from apps.debt.models import Debt
@@ -11,7 +12,6 @@ from apps.room.models import Room
 from apps.transaction.constants import DELETE_UNDO_SECONDS
 from apps.transaction.models import ChildTransaction, ParentTransaction
 from apps.transaction.tests.conftest import delete_url, restore_url
-from apps.webpush.utils import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -39,7 +39,7 @@ class TestSoftDelete:
     def test_nobody_is_told_while_the_undo_is_possible(
         self, authenticated_client: Client, room: Room, shared_expense: ParentTransaction
     ) -> None:
-        with mock.patch.object(Notification, "send_to_user") as send:
+        with mock.patch.object(Notification, "send_to") as send:
             authenticated_client.post(delete_url(room, shared_expense))
 
         send.assert_not_called()

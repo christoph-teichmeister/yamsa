@@ -1,7 +1,8 @@
+from pwa_courier.models import PushSubscription
+
 from apps.account.forms import EditUserForm
 from apps.account.models import User
 from apps.account.tests.factories import UserFactory
-from apps.webpush.models import WebpushInformation
 
 
 class TestEditUserForm:
@@ -45,7 +46,7 @@ class TestEditUserForm:
     ) -> None:
         user.wants_to_receive_webpush_notifications = True
         user.save()
-        WebpushInformation.objects.create(
+        PushSubscription.objects.create(
             user=user,
             browser="a_browser",
             endpoint="http://an-endpoint.local",
@@ -53,7 +54,7 @@ class TestEditUserForm:
             p256dh="p256dh_string",
         )
 
-        assert WebpushInformation.objects.filter(user=user).exists()
+        assert PushSubscription.objects.filter(user=user).exists()
 
         form = self.form_class(
             instance=user,
@@ -69,7 +70,7 @@ class TestEditUserForm:
         form.save()
 
         assert not user.wants_to_receive_webpush_notifications
-        assert not WebpushInformation.objects.filter(user=user).exists()
+        assert not PushSubscription.objects.filter(user=user).exists()
 
     def test_pasted_paypal_link_is_reduced_to_the_handle(self, user: User) -> None:
         form = self.form_class(

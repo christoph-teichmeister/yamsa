@@ -1,8 +1,49 @@
-const OFFLINE_URL = "{{ offline_url }}";
-const STATIC_CACHE_NAME = "{{ cache_name }}";
+{% extends "django_pwa_courier/pwa/serviceworker.js" %}
+{% block precache %}...JSON.parse('{{ precache_urls|escapejs }}'),{% endblock %}
+
+{% block fetch %}
+// Registered before the package's handler, which this one replaces: a page opened before the deploy,
+// or a file shown in the window, has no listener for the redirect message and needs navigate().
+// Only controlled windows, as navigate() rejects for the others; without one, a new window opens.
+const askPageToOpen = (client, url) => new Promise((resolve) => {
+  const channel = new MessageChannel();
+  const timer = setTimeout(() => resolve(false), 1000);
+  channel.port1.onmessage = () => {
+    clearTimeout(timer);
+    resolve(true);
+  };
+  client.postMessage({ action: "redirect-from-notificationclick", url }, [channel.port2]);
+});
+
+const openNotificationUrl = async (url) => {
+  const [client] = await clients.matchAll({ type: "window" });
+  if (!client) {
+    return clients.openWindow(url);
+  }
+  try {
+    const focused = await client.focus();
+    if (!(await askPageToOpen(focused, url))) {
+      await focused.navigate(url);
+    }
+  } catch (error) {
+    return clients.openWindow(url);
+  }
+};
+
+self.addEventListener("notificationclick", (event) => {
+  event.stopImmediatePropagation();
+  event.notification.close();
+  const { actionClickUrls = [], notificationClickUrl } = event.notification.data || {};
+  const action = event.action && actionClickUrls.find((item) => item.action === event.action);
+  event.waitUntil(openNotificationUrl((action && action.url) || notificationClickUrl || "/"));
+});
+
+const OFFLINE_URL = offlineUrl;
+// Filled by the package worker's install handler
+const STATIC_CACHE_NAME = staticCacheName;
 const PAGES_CACHE_PREFIX = "{{ pages_cache_prefix }}";
 const CACHE_PREFIX = "{{ cache_prefix }}";
-const STATIC_URL_PREFIX = "{{ static_url_prefix }}";
+const STATIC_URL_PREFIX = staticUrl;
 const MAX_CACHED_PAGES = {{ max_cached_pages }};
 const SCOPE_HEADER = "{{ scope_header }}";
 const CACHED_AT_HEADER = "{{ cached_at_header }}";
@@ -28,42 +69,6 @@ const normalizeUrl = (url) => {
 };
 
 const PRECACHE_URL_SET = new Set(PRECACHE_URLS.map(normalizeUrl));
-
-const precacheResources = async () => {
-  const cache = await caches.open(STATIC_CACHE_NAME);
-  const results = await Promise.allSettled(
-    PRECACHE_URLS.map((url) => cache.add(url))
-  );
-
-  results.forEach((result, index) => {
-    if (result.status === "rejected") {
-      console.warn(`Service worker precache skipped for ${PRECACHE_URLS[index]}`, result.reason);
-    }
-  });
-};
-
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(precacheResources());
-});
-
-const isOwnCache = (name) => name.startsWith(CACHE_PREFIX);
-const isCurrentCache = (name) => name === STATIC_CACHE_NAME || name.startsWith(PAGES_CACHE_PREFIX);
-
-const purgeLegacyCaches = async () => {
-  const names = await caches.keys();
-  const deletions = names
-    .filter((name) => isOwnCache(name) && !isCurrentCache(name))
-    .map((name) => caches.delete(name));
-  return Promise.all(deletions);
-};
-
-self.addEventListener("activate", (event) => {
-  // Claimed so the scope the open page reports reaches this worker right away. Until it controls
-  // a page, nothing tells the worker that the visitor changed, and the previous visitor's pages
-  // stay in the cache.
-  event.waitUntil(purgeLegacyCaches().then(() => self.clients.claim()));
-});
 
 const pagesCacheNameFor = (scope) => `${PAGES_CACHE_PREFIX}${scope}`;
 
@@ -230,6 +235,25 @@ self.addEventListener("fetch", (event) => {
   if (isAppAsset) {
     event.respondWith(networkFirstAsset(request));
   }
+});
+{% endblock fetch %}
+
+{% block extra %}
+// The package's activate handler only drops caches carrying its own prefix; this also reaches the page
+// caches of earlier releases and the caches of earlier naming schemes.
+const isOwnCache = (name) => name.startsWith(CACHE_PREFIX);
+const isCurrentCache = (name) => name === STATIC_CACHE_NAME || name.startsWith(PAGES_CACHE_PREFIX);
+
+const purgeLegacyCaches = async () => {
+  const names = await caches.keys();
+  const deletions = names
+    .filter((name) => isOwnCache(name) && !isCurrentCache(name))
+    .map((name) => caches.delete(name));
+  return Promise.all(deletions);
+};
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(purgeLegacyCaches());
 });
 
 /*
@@ -492,66 +516,4 @@ self.addEventListener("sync", (event) => {
     event.waitUntil(replayOutbox());
   }
 });
-
-// Register event listener for the 'push' event.
-self.addEventListener('push', (event) => {
-  // Retrieve the textual payload from event.data (a PushMessageData object).
-  // Other formats are supported (ArrayBuffer, Blob, JSON), check out the documentation
-  // on https://developer.mozilla.org/en-US/docs/Web/API/PushMessageData.
-  const {head, ...options} = JSON.parse(event.data.text());
-
-  // Keep the service worker alive until the notification is created.
-  event.waitUntil(self.registration.showNotification(head, options));
-});
-
-// Function to get the URL for a specific action from a list of actionClickUrls
-const getURLForAction = (action, actionClickUrls) => {
-  for (const clickUrl of actionClickUrls) {
-    if (clickUrl.action === action) {
-      return clickUrl.url;
-    }
-  }
-  // If no match is found, you may choose to return null or some other default value.
-  return null;
-};
-
-// Function to navigate the client to a URL, handling different scenarios
-const navigateClientToUrl = (event, url) => event.waitUntil(
-  clients.matchAll({ includeUncontrolled: true, type: 'window' })
-    .then(clientsArray => {
-      if (clientsArray.length > 0) {
-        // If multiple clients are available, choose the first one and navigate
-        return clientsArray[0].navigate(url).then(client => client.focus());
-      } else {
-        // If no clients are available, open a new window
-        return clients.openWindow(url);
-      }
-    })
-);
-
-// Event listener for the 'notificationclick' event
-self.addEventListener('notificationclick', function (event) {
-  // Close the notification popout
-  event.notification.close();
-
-  // Extract relevant data from the notification
-  const {actionClickUrls, notificationClickUrl} = event.notification.data;
-
-  // Check if an action was clicked
-  if (!event.action) {
-    // If no specific action was clicked,
-    // navigate to the default notificationClickUrl
-    navigateClientToUrl(event, notificationClickUrl);
-    return;
-  }
-
-  // Handle different actions
-  switch (event.action) {
-    case 'click-me-action':
-      // For the 'click-me-action', navigate to the corresponding URL
-      navigateClientToUrl(event, getURLForAction('click-me-action', actionClickUrls));
-      break;
-    default:
-      break;
-  }
-});
+{% endblock extra %}

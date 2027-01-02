@@ -514,6 +514,31 @@ msgstr "Englisch"
 msgid "German"
 msgstr "Deutsch"
 
+msgid "We could not save your notification settings for this browser. Please try again."
+msgstr "Deine Benachrichtigungseinstellungen für diesen Browser konnten nicht gespeichert werden. Bitte versuche es erneut."
+
+#, python-format
+msgid "To get notifications from %(name)s, tap Share and then \"Add to Home Screen\"."
+msgstr "Um Benachrichtigungen von %(name)s zu erhalten, tippe auf Teilen und dann auf \"Zum Home-Bildschirm\"."
+
+msgid "Created at"
+msgstr "Erstellt am"
+
+msgid "Last confirmed at"
+msgstr "Zuletzt bestätigt am"
+
+msgid "You seem to be offline"
+msgstr "Du scheinst offline zu sein"
+
+msgid "Push subscription"
+msgstr "Push-Abonnement"
+
+msgid "Push subscriptions"
+msgstr "Push-Abonnements"
+
+msgid "The push endpoint must be a public https URL."
+msgstr "Der Push-Endpunkt muss eine öffentliche https-URL sein."
+
 msgid "Open"
 msgstr "Offen"
 
@@ -1868,6 +1893,67 @@ msgid "Select at least one debtor."
 msgstr "Wähle mindestens einen Schuldner aus."
 
 #, python-brace-format
+msgid "{payer} logged a payment of {amount}{currency} (\"{description}\")"
+msgstr "{payer} hat eine Zahlung über {amount}{currency} eingetragen (\"{description}\")"
+
+#, python-brace-format
+msgid "{creator} logged that {payer} paid {amount}{currency} (\"{description}\")"
+msgstr "{creator} hat eingetragen, dass {payer} {amount}{currency} gezahlt hat (\"{description}\")"
+
+#, python-brace-format
+msgid "{editor} just updated a transaction (\"{description}\")"
+msgstr "{editor} hat eine Transaktion aktualisiert (\"{description}\")"
+
+msgid "Transaction updated"
+msgstr "Transaktion aktualisiert"
+
+#, python-brace-format
+msgid "{deleter} just deleted a transaction (\"{description}\")"
+msgstr "{deleter} hat eine Transaktion gelöscht (\"{description}\")"
+
+#, python-brace-format
+msgid "{creditor} marked your debt of {amount}{currency} as settled"
+msgstr "{creditor} hat deine Schuld von {amount}{currency} als beglichen markiert"
+
+#, python-brace-format
+msgid "{debitor} just settled their debt of {amount}{currency} to you"
+msgstr "{debitor} hat seine Schuld von {amount}{currency} bei dir beglichen"
+
+msgid "Debt settled"
+msgstr "Schuld beglichen"
+
+msgid "Payment to confirm"
+msgstr "Zahlung bestätigen"
+
+#, python-brace-format
+msgid "{debitor} says they paid their debt of {amount}{currency} to you. Please confirm."
+msgstr "{debitor} sagt, die Schuld von {amount}{currency} bei dir bezahlt zu haben. Bitte bestätige das."
+
+msgid "Payment not received"
+msgstr "Zahlung nicht eingegangen"
+
+#, python-brace-format
+msgid "{creditor} did not receive your payment of {amount}{currency}. The debt is open again."
+msgstr "{creditor} hat deine Zahlung von {amount}{currency} nicht erhalten. Die Schuld ist wieder offen."
+
+#, python-brace-format
+msgid "{removed} just left {room}"
+msgstr "{removed} hat {room} verlassen"
+
+msgid "User left"
+msgstr "Nutzer:in ausgetreten"
+
+#, python-brace-format
+msgid "{remover} just removed {removed} from {room}"
+msgstr "{remover} hat {removed} aus {room} entfernt"
+
+msgid "User removed"
+msgstr "Nutzer:in entfernt"
+
+msgid "Transactions imported"
+msgstr "Transaktionen importiert"
+
+#, python-brace-format
 msgid "{paid_by} paid {value}{currency} for {paid_for}"
 msgstr "{paid_by} hat {value}{currency} für {paid_for} bezahlt"
 
@@ -2513,71 +2599,3 @@ msgstr "Beleg gelöscht."
 
 msgid "Receipt uploaded successfully."
 msgstr "Beleg erfolgreich hochgeladen."
-
-#, python-brace-format
-msgid "{payer} logged a payment of {amount}{currency} (\"{description}\")"
-msgstr "{payer} hat eine Zahlung über {amount}{currency} eingetragen (\"{description}\")"
-
-#, python-brace-format
-msgid "{creator} logged that {payer} paid {amount}{currency} (\"{description}\")"
-msgstr "{creator} hat eingetragen, dass {payer} {amount}{currency} gezahlt hat (\"{description}\")"
-
-#, python-brace-format
-msgid "{editor} just updated a transaction (\"{description}\")"
-msgstr "{editor} hat eine Transaktion aktualisiert (\"{description}\")"
-
-msgid "Transaction updated"
-msgstr "Transaktion aktualisiert"
-
-#, python-brace-format
-msgid "{deleter} just deleted a transaction (\"{description}\")"
-msgstr "{deleter} hat eine Transaktion gelöscht (\"{description}\")"
-
-#, python-brace-format
-msgid "{creditor} marked your debt of {amount}{currency} as settled"
-msgstr "{creditor} hat deine Schuld von {amount}{currency} als beglichen markiert"
-
-#, python-brace-format
-msgid "{debitor} just settled their debt of {amount}{currency} to you"
-msgstr "{debitor} hat seine Schuld von {amount}{currency} bei dir beglichen"
-
-msgid "Debt settled"
-msgstr "Schuld beglichen"
-
-msgid "Payment to confirm"
-msgstr "Zahlung bestätigen"
-
-#, python-brace-format
-msgid "{debitor} says they paid their debt of {amount}{currency} to you. Please confirm."
-msgstr "{debitor} sagt, die Schuld von {amount}{currency} bei dir bezahlt zu haben. Bitte bestätige das."
-
-msgid "Payment not received"
-msgstr "Zahlung nicht eingegangen"
-
-#, python-brace-format
-msgid "{creditor} did not receive your payment of {amount}{currency}. The debt is open again."
-msgstr "{creditor} hat deine Zahlung von {amount}{currency} nicht erhalten. Die Schuld ist wieder offen."
-
-#, python-brace-format
-msgid "{removed} just left {room}"
-msgstr "{removed} hat {room} verlassen"
-
-msgid "User left"
-msgstr "Nutzer:in ausgetreten"
-
-#, python-brace-format
-msgid "{remover} just removed {removed} from {room}"
-msgstr "{remover} hat {removed} aus {room} entfernt"
-
-msgid "User removed"
-msgstr "Nutzer:in entfernt"
-
-msgid "Transactions imported"
-msgstr "Transaktionen importiert"
-
-#, python-brace-format
-msgid "Webpush Information for {user}"
-msgstr "Webpush-Information für {user}"
-
-msgid "The push endpoint must be a public https URL."
-msgstr "Der Push-Endpunkt muss eine öffentliche https-URL sein."

@@ -31,10 +31,11 @@ def test_post_regular(authenticated_client: Client, user: User) -> None:
             "new_password": NEW_PASSWORD,
             "new_password_confirmation": NEW_PASSWORD,
         },
-        follow=True,
     )
 
-    assert response.status_code == http.HTTPStatus.OK
+    assert response.status_code == http.HTTPStatus.NO_CONTENT
+    response = authenticated_client.get(response.headers["HX-Redirect"])
+
     assert response.template_name[0] == UserDetailView.template_name
     assert "Your account overview" in response.content.decode()
 

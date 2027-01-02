@@ -1,2 +1,0 @@
-from apps.webpush.dataclasses.notification import Notification
-from apps.webpush.dataclasses.notification_for_testing import TestNotification

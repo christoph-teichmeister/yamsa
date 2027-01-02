@@ -45,8 +45,8 @@ class TestForceCloseNotification:
         with mock.patch(f"{HANDLERS}.Notification") as notification:
             send_notification_on_room_debts_force_settled(context)
 
-        notification.return_value.send_to_user.assert_called_once_with(debtor)
-        payload = notification.Payload.call_args.kwargs
+        notification.return_value.send_to.assert_called_once_with(debtor)
+        payload = notification.call_args.kwargs
         assert payload["head"] == "Schulden als beglichen markiert"
         assert room.name in payload["body"]
         assert payload["click_url"] == reverse("debt:list", kwargs={"room_slug": room.slug})

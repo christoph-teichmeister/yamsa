@@ -1,17 +1,14 @@
-from django.urls import reverse_lazy
-
-from apps.config.settings.base import DEBUG, STATIC_URL
+from apps.config.settings.base import DEBUG
 
 # PWA
 # ------------------------------------------------------------------------------
 
 
-PWA_OFFLINE_URL = reverse_lazy("core:offline")
+PWA_SERVICE_WORKER_TEMPLATE = "core/pwa/serviceworker.js"
 PWA_SERVICE_WORKER = {
     # Every cache the service worker owns starts with this, so purging by prefix also reaches the
     # caches left behind by earlier naming schemes.
     "cache_prefix": "yamsa",
-    "offline_url": PWA_OFFLINE_URL,
     # Names, not URLs. What a name is served under is only known once the app registry stands, and
     # the two kinds do not agree: ManifestStaticFilesStorage hashes a static file, render_bundle
     # leaves a bundle unhashed. ServiceWorkerView therefore resolves each kind through the same
@@ -33,7 +30,6 @@ PWA_SERVICE_WORKER = {
         "transaction-list": "js",
         "charts": "js",
     },
-    "static_url_prefix": STATIC_URL,
     # Ceiling on the HTML pages kept for offline reading. Room pages are the point of the cache and
     # a busy account visits many of them, so without a bound the cache grows until the browser
     # evicts the whole origin - which takes the precached app shell with it.
@@ -42,7 +38,7 @@ PWA_SERVICE_WORKER = {
 
 # Keep "any" and "maskable" as separate entries: a combined "any maskable" purpose makes Android
 # crop the full-bleed icon, and without a maskable icon the launcher draws it on a white plate.
-MANIFEST = {
+PWA_MANIFEST = {
     "background_color": "#2d2a2e",
     "categories": ["finance", "lifestyle", "productivity", "shopping", "utilities"],
     "description": "Yet another money split app",
