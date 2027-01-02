@@ -8,6 +8,7 @@ from pwa_courier import views as pwa_courier_views
 
 from apps.account import views as account_views
 from apps.core.views import server_error_view
+from apps.core.views.push_subscribe_view import PushSubscribeView
 
 handler500 = server_error_view
 
@@ -24,9 +25,9 @@ pwa_courier_urlpatterns = [
     path("manifest.json", pwa_courier_views.ManifestView.as_view(), name="manifest"),
     path("serviceworker.js", pwa_courier_views.ServiceWorkerView.as_view(), name="serviceworker"),
     path("offline/", pwa_courier_views.OfflineView.as_view(), name="offline"),
-    path("push/subscribe/", pwa_courier_views.PushSubscribeView.as_view(), name="push_subscribe"),
+    path("push/subscribe/", PushSubscribeView.as_view(), name="push_subscribe"),
     # Pages opened or cached before the switch still post here
-    path("webpush/save/", pwa_courier_views.PushSubscribeView.as_view()),
+    path("webpush/save/", PushSubscribeView.as_view()),
 ]
 
 urlpatterns = [

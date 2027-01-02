@@ -34,6 +34,11 @@ def test_the_admin_filters_subscriptions_by_user() -> None:
         "We could not save your notification settings for this browser. Please try again.",
         "To get notifications from",
         "Close",
+        "Created at",
+        "Last confirmed at",
+        "You seem to be offline",
+        "Push subscription",
+        "Push subscriptions",
         "The push endpoint must be a public https URL.",
     ],
 )

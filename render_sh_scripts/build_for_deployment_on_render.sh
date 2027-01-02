@@ -31,12 +31,13 @@ yarn webpack --progress --bail --mode=production
 echo "" && echo "python manage.py collectstatic --no-input"
 python manage.py collectstatic --no-input
 
-echo "" && echo "python manage.py migrate"
-python manage.py migrate
-
 echo "" && echo "python manage.py compilemessages"
 python manage.py compilemessages
 
+echo "" && echo "python manage.py migrate"
+python manage.py migrate
+
 echo "" && echo "python manage.py deleteorphanedmedia --noinput"
 # https://pypi.org/project/django-cloudinary-storage/#deleteorphanedmedia
-python manage.py deleteorphanedmedia --noinput
+# Cleanup only: a failure here must not abort a build whose migrations have already run
+python manage.py deleteorphanedmedia --noinput || echo "deleteorphanedmedia failed"

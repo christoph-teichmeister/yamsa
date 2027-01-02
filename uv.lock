@@ -1333,7 +1333,6 @@ dependencies = [
     { name = "gunicorn" },
     { name = "pillow" },
     { name = "psycopg2-binary" },
-    { name = "pywebpush" },
     { name = "sentry-sdk" },
     { name = "whitenoise" },
 ]
@@ -1395,7 +1394,6 @@ requires-dist = [
     { name = "pytest-factoryboy", marker = "extra == 'dev'" },
     { name = "pytest-playwright", marker = "extra == 'dev'" },
     { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3.9.0" },
-    { name = "pywebpush", specifier = "==2.*" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "sentry-sdk", specifier = "==3.*" },
     { name = "whitenoise", specifier = "==6.*" },
