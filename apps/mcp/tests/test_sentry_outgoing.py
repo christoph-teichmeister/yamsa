@@ -88,7 +88,9 @@ def test_logged_urls_and_endpoints_are_filtered(
     sentry: CapturingTransport, wsgi: Callable[..., int], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def _log(*args: object) -> None:
-        url = f"https://push.example.com:99999/wpush/{_private('path')}"
+        url = f"HTTPS://user:{_private('password')}@push.example.com:99999/wpush/{_private('path')}"
+        subscription = {"keys": {"auth": _private("auth"), "p256dh": _private("p256dh")}}
+        logger.info("subscription %s", subscription, extra={"subscription": subscription})
         logger.info("breadcrumb %s", url)
         logger.error("push to %s failed", url, extra={"endpoint": _private("extra"), "p256dh": _private("key")})
         message = f"Failed to parse: {url}"
@@ -100,6 +102,6 @@ def test_logged_urls_and_endpoints_are_filtered(
 
     events = sentry.of_type("event")
     assert "ValueError" in events
-    assert "https://push.example.com:99999/[Filtered]" in events
-    for name in ("path", "extra", "key"):
+    assert "HTTPS://push.example.com:99999/[Filtered]" in events
+    for name in ("path", "password", "auth", "p256dh", "extra", "key"):
         assert _private(name) not in sentry.sent()

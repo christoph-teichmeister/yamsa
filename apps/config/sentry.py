@@ -44,9 +44,9 @@ SENSITIVE_TERMS = (
 )
 
 # Whatever grants access by being known. URLs turn up in many places (request, Referer, breadcrumbs,
-# log messages, frame locals, span attributes), also percent-encoded inside `?next=`.
+# log messages, exception values, span attributes), also percent-encoded inside `?next=`.
 SECRETS_IN_TEXT = re.compile(
-    r"(?P<prefix>(?:reset-password|room(?:/|%2F)share)(?:/|%2F)|token(?:=|%3D))[^?&#\s'\"]+"
+    r"(?P<prefix>(?:reset-password|room(?:/|%2F)share)(?:/|%2F)|token(?:=|%3D)|(?:auth|p256dh)['\"]: ['\"])[^?&#\s'\"]+"
     # Room slugs: enough to join a room or to log in as one of its guests.
     r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
     re.IGNORECASE,
@@ -54,11 +54,11 @@ SECRETS_IN_TEXT = re.compile(
 # The path of a web push endpoint is the subscription's secret, and its host is whatever the browser
 # picked. So every outgoing request, and every full URL in a log or exception message, loses everything
 # after its host, whoever it goes to.
-OUTGOING_PATH = re.compile(r"(https?://[^/?#\s]+)[/?#]\S*")
+OUTGOING_PATH = re.compile(r"(https?://)(?:[^/?#\s@]*@)?([^/?#\s]+)[/?#]\S*", re.IGNORECASE)
 # urllib3 quotes the path it failed on in the exception message, without the host.
 URL_IN_ERROR = re.compile(r"(with url: )\S+")
-# The same values as URL kwargs, wherever they turn up as dict keys.
-SECRET_URL_KWARGS = ("token", "guest_token", "share_hash")
+# URL kwargs and push subscription fields, wherever they turn up as dict keys.
+SECRET_URL_KWARGS = ("token", "guest_token", "share_hash", "endpoint", "auth", "p256dh")
 
 DATA_COLLECTION = {
     "user_info": True,
@@ -87,7 +87,7 @@ def _filter_keys(data: object) -> None:
 def _scrub_secrets(data: object, *, strip_urls: bool = False) -> object:
     if isinstance(data, str):
         if strip_urls:
-            data = OUTGOING_PATH.sub(r"\1/[Filtered]", data)
+            data = OUTGOING_PATH.sub(r"\1\2/[Filtered]", data)
         data = URL_IN_ERROR.sub(r"\1[Filtered]", data)
         return SECRETS_IN_TEXT.sub(lambda match: f"{match['prefix'] or ''}[Filtered]", data)
     if isinstance(data, dict):
@@ -104,7 +104,7 @@ def _scrub_secrets(data: object, *, strip_urls: bool = False) -> object:
 
 def _strip_outgoing_url(data: dict) -> None:
     if "url.full" in data:
-        data["url.full"] = OUTGOING_PATH.sub(r"\1/[Filtered]", str(data["url.full"]))
+        data["url.full"] = OUTGOING_PATH.sub(r"\1\2/[Filtered]", str(data["url.full"]))
     data.pop("url.query", None)
     data.pop("url.fragment", None)
 
@@ -112,7 +112,7 @@ def _strip_outgoing_url(data: dict) -> None:
 def _before_send_span(span: dict, hint: dict) -> dict:
     attributes = span.get("attributes") or {}
     if attributes.get("sentry.op") == "http.client":
-        span["name"] = OUTGOING_PATH.sub(r"\1/[Filtered]", span["name"])
+        span["name"] = OUTGOING_PATH.sub(r"\1\2/[Filtered]", span["name"])
         _strip_outgoing_url(attributes)
     return _scrub_secrets(span)
 
