@@ -48,11 +48,10 @@ SECRETS_IN_TEXT = re.compile(
     r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
     re.IGNORECASE,
 )
-# Outgoing requests go to web push services, where the path is the subscription's secret. The hosts
-# are whatever the browser picked, so everything after the host is dropped for all of them.
+# The path of a web push endpoint is the subscription's secret, and its host is whatever the browser
+# picked. So every outgoing request loses everything after its host, whoever it goes to.
 OUTGOING_PATH = re.compile(r"(https?://[^/?#\s]+)[/?#]\S*")
-# The same values as URL kwargs, which Django's frames hold in nested dicts that
-# `stack_frame_variables` does not look into.
+# The same values as URL kwargs, wherever they turn up as dict keys.
 SECRET_URL_KWARGS = ("token", "guest_token", "share_hash")
 
 DATA_COLLECTION = {
@@ -64,7 +63,8 @@ DATA_COLLECTION = {
     "graphql": {"document": False, "variables": False},
     "gen_ai": {"inputs": False, "outputs": False},
     "mcp": {"inputs": False, "outputs": False},
-    "stack_frame_variables": {"mode": "denylist", "terms": list(SENSITIVE_TERMS)},
+    # Locals hold parsed request bodies and push subscriptions in nested dicts no key list reaches.
+    "stack_frame_variables": False,
 }
 
 
@@ -141,6 +141,8 @@ def init_sentry(*, traces_sample_rate: float, **options: object) -> None:
         max_breadcrumbs=50,
         debug=False,
         data_collection=DATA_COLLECTION,
+        # No trace headers on outgoing requests: a push endpoint's host is chosen by the subscriber.
+        trace_propagation_targets=[],
         # On by default: it would attach a stack with its locals to every message event.
         attach_stacktrace=False,
         before_send=_before_send,
