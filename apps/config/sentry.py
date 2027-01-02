@@ -48,6 +48,9 @@ SECRETS_IN_TEXT = re.compile(
     r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
     re.IGNORECASE,
 )
+# Outgoing requests go to web push services, where the path is the subscription's secret. The hosts
+# are whatever the browser picked, so everything after the host is dropped for all of them.
+OUTGOING_PATH = re.compile(r"(https?://[^/?#\s]+)[/?#]\S*")
 # The same values as URL kwargs, which Django's frames hold in nested dicts that
 # `stack_frame_variables` does not look into.
 SECRET_URL_KWARGS = ("token", "guest_token", "share_hash")
@@ -85,7 +88,18 @@ def _scrub_secrets(data: object) -> object:
     return data
 
 
+def _strip_outgoing_url(data: dict) -> None:
+    if "url.full" in data:
+        data["url.full"] = OUTGOING_PATH.sub(r"\1/[Filtered]", str(data["url.full"]))
+    data.pop("url.query", None)
+    data.pop("url.fragment", None)
+
+
 def _before_send_span(span: dict, hint: dict) -> dict:
+    attributes = span.get("attributes") or {}
+    if attributes.get("sentry.op") == "http.client":
+        span["name"] = OUTGOING_PATH.sub(r"\1/[Filtered]", span["name"])
+        _strip_outgoing_url(attributes)
     return _scrub_secrets(span)
 
 
@@ -97,6 +111,8 @@ def _before_send(event: dict, hint: dict) -> dict:
     breadcrumbs = getattr(breadcrumbs, "value", breadcrumbs)
     for breadcrumb in breadcrumbs.get("values", []):
         _filter_keys(breadcrumb.get("data"))
+        if breadcrumb.get("type") == "http":
+            _strip_outgoing_url(breadcrumb.get("data") or {})
     return _scrub_secrets(scrub_mcp_event(event, hint))
 
 
