@@ -32,8 +32,8 @@ def test_the_admin_filters_subscriptions_by_user() -> None:
     "message",
     [
         "We could not save your notification settings for this browser. Please try again.",
-        "To get notifications from",
-        "Close",
+        'To get notifications from {{ name }}, tap Share and then "Add to Home Screen".',
+        "translate 'Close'",
         "Created at",
         "Last confirmed at",
         "You seem to be offline",
@@ -48,4 +48,6 @@ def test_the_listed_translations_still_exist_in_the_package(message: str) -> Non
     )
 
     assert message in templates
-    assert message in Path(pwa_courier_messages.__file__).read_text()
+    listed = Path(pwa_courier_messages.__file__).read_text()
+    msgid = message.removeprefix("translate '").removesuffix("'").replace("{{ name }}", "%(name)s")
+    assert msgid in listed

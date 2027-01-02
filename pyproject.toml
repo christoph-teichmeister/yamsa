@@ -327,5 +327,5 @@ ban-relative-imports = "all"
 
 [dependency-groups]
 dev = [
-    "djlint==1.55.0",
+    "djlint==1.56.0",
 ]

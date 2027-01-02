@@ -11,35 +11,40 @@
       }
     });
 
+    // Quiet counterpart of pwaCourier.subscribe(), which alerts on every failure. Only with permission granted.
+    const syncSubscription = async (onlyIfMissing) => {
+      const registration = await navigator.serviceWorker.ready;
+      if (!registration.pushManager) {
+        return;
+      }
+      const existing = await registration.pushManager.getSubscription();
+      if (existing && onlyIfMissing) {
+        return;
+      }
+      const key = '{{ core.VAPID_PUBLIC_KEY|escapejs }}';
+      const padded = (key + '='.repeat((4 - key.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+      const subscription = existing || await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        ...(key && {applicationServerKey: Uint8Array.from(window.atob(padded), char => char.charCodeAt(0))}),
+      });
+      const browser = navigator.userAgent.match(/(firefox|msie|chrome|safari|trident)/i);
+      await fetch('{% url "pwa_courier:push_subscribe" %}', {
+        method: 'POST',
+        body: JSON.stringify({
+          status_type: 'subscribe',
+          subscription: subscription.toJSON(),
+          browser: browser ? browser[0].toLowerCase() : 'unknown',
+          user_agent: navigator.userAgent.slice(0, 500),
+        }),
+        headers: {'content-type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        credentials: 'include',
+      });
+    };
+
     {% if request.user.wants_to_receive_webpush_notifications %}
-      // The package only re-confirms an existing subscription on load; a lost one is recreated here.
-      // Not through pwaCourier.subscribe(): it alerts when saving fails, on every page load.
-      const recreateSubscription = async () => {
-        const registration = await navigator.serviceWorker.ready;
-        if (!registration.pushManager || await registration.pushManager.getSubscription()) {
-          return;
-        }
-        const key = '{{ core.VAPID_PUBLIC_KEY|escapejs }}';
-        const padded = (key + '='.repeat((4 - key.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
-        const subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          ...(key && {applicationServerKey: Uint8Array.from(window.atob(padded), char => char.charCodeAt(0))}),
-        });
-        const browser = navigator.userAgent.match(/(firefox|msie|chrome|safari|trident)/i);
-        await fetch('{% url "pwa_courier:push_subscribe" %}', {
-          method: 'POST',
-          body: JSON.stringify({
-            status_type: 'subscribe',
-            subscription: subscription.toJSON(),
-            browser: browser ? browser[0].toLowerCase() : 'unknown',
-            user_agent: navigator.userAgent.slice(0, 500),
-          }),
-          headers: {'content-type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
-          credentials: 'include',
-        });
-      };
+      // The package only re-confirms an existing subscription on load; a lost one is recreated here
       if ('Notification' in window && Notification.permission === 'granted') {
-        recreateSubscription().catch(error => console.error('Recreating push subscription failed:', error));
+        syncSubscription(true).catch(error => console.error('Saving push subscription failed:', error));
       }
     {% endif %}
 
@@ -57,8 +62,8 @@
           // The event arrives with an htmx response, outside any gesture: ask on the next tap. iOS only
           // prompts if subscribe() is called right in the handler, with nothing awaited before it.
           document.addEventListener('click', () => window.pwaCourier.subscribe(), {once: true});
-        } else {
-          window.pwaCourier.subscribe();
+        } else if (Notification.permission === 'granted') {
+          syncSubscription(false).catch(error => console.error('Saving push subscription failed:', error));
         }
         return;
       }
