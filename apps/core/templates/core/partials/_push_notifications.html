@@ -63,8 +63,7 @@
         return;
       }
 
-      // Browser side only: the server drops the rows when the preference is saved. This also fires for
-      // another user's profile, which must not touch the viewer's stored row.
+      // Browser side only: the server drops the rows when the preference is saved.
       navigator.serviceWorker.ready
         .then(registration => registration.pushManager && registration.pushManager.getSubscription())
         .then(subscription => subscription && subscription.unsubscribe())

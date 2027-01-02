@@ -5,9 +5,10 @@ from django.views import generic
 
 from apps.account.forms.change_password_form import ChangePasswordForm
 from apps.account.models import User
+from apps.account.views.mixins.full_reload_redirect import FullReloadRedirectMixin
 
 
-class UserChangePasswordView(mixins.LoginRequiredMixin, generic.UpdateView):
+class UserChangePasswordView(FullReloadRedirectMixin, mixins.LoginRequiredMixin, generic.UpdateView):
     template_name = "account/change_password.html"
     context_object_name = "user"
     model = User

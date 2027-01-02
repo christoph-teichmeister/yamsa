@@ -4,6 +4,7 @@
 {% block fetch %}
 // Registered before the package's handler, which this one replaces: a page opened before the deploy,
 // or a file shown in the window, has no listener for the redirect message and needs navigate().
+// Only controlled windows, as navigate() rejects for the others; without one, a new window opens.
 const askPageToOpen = (client, url) => new Promise((resolve) => {
   const channel = new MessageChannel();
   const timer = setTimeout(() => resolve(false), 1000);
@@ -15,7 +16,7 @@ const askPageToOpen = (client, url) => new Promise((resolve) => {
 });
 
 const openNotificationUrl = async (url) => {
-  const [client] = await clients.matchAll({ type: "window", includeUncontrolled: true });
+  const [client] = await clients.matchAll({ type: "window" });
   if (!client) {
     return clients.openWindow(url);
   }

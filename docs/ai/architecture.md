@@ -92,7 +92,7 @@ hover and focus, and the text wraps.
 
 ## PWA and web push
 
-`django-pwa-courier` (git dependency, pinned to a tag) provides the manifest, the base service worker (install,
+`django-pwa-courier` (git dependency, pinned to a commit) provides the manifest, the base service worker (install,
 push, notification click), the `PushSubscription` model, the subscribe endpoint, `Notification(...).send_to(user)`
 and the template tags. yamsa adds:
 
