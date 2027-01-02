@@ -16,7 +16,8 @@ from sentry_sdk.utils import AnnotatedValue
 
 from apps.mcp.sentry_scrubbing import is_mcp_path, scrub_mcp_event
 
-# Matched as substrings of variable and key names, on top of the SDK's own list.
+# Matched as substrings of the key names in `extra` and breadcrumb data only; headers and query
+# parameters go through the SDK's own list.
 SENSITIVE_TERMS = (
     "password",
     "passwd",
@@ -51,11 +52,15 @@ SECRETS_IN_TEXT = re.compile(
 # The path of a web push endpoint is the subscription's secret, and its host is whatever the browser
 # picked. So every outgoing request loses everything after its host, whoever it goes to.
 OUTGOING_PATH = re.compile(r"(https?://[^/?#\s]+)[/?#]\S*")
+# urllib3 and requests quote the URL they failed on in the exception message, the former without host.
+URL_IN_ERROR = re.compile(r"((?:with|for) url: )\S+")
 # The same values as URL kwargs, wherever they turn up as dict keys.
 SECRET_URL_KWARGS = ("token", "guest_token", "share_hash")
 
 DATA_COLLECTION = {
     "user_info": True,
+    # Any cookie but the few the SDK knows by name would be sent in plain text.
+    "cookies": {"mode": "off"},
     # POST forms carry passwords under names no key list reliably matches, so no body is sent at all.
     "http_bodies": [],
     "database_query_data": False,
@@ -78,6 +83,7 @@ def _filter_keys(data: object) -> None:
 
 def _scrub_secrets(data: object) -> object:
     if isinstance(data, str):
+        data = URL_IN_ERROR.sub(r"\1[Filtered]", data)
         return SECRETS_IN_TEXT.sub(lambda match: f"{match['prefix'] or ''}[Filtered]", data)
     if isinstance(data, dict):
         return {key: "[Filtered]" if key in SECRET_URL_KWARGS else _scrub_secrets(value) for key, value in data.items()}
