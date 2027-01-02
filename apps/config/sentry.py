@@ -39,6 +39,8 @@ SENSITIVE_TERMS = (
     "phpsessid",
     "symfony",
     "share_hash",
+    "endpoint",
+    "p256dh",
 )
 
 # Whatever grants access by being known. URLs turn up in many places (request, Referer, breadcrumbs,
@@ -50,10 +52,11 @@ SECRETS_IN_TEXT = re.compile(
     re.IGNORECASE,
 )
 # The path of a web push endpoint is the subscription's secret, and its host is whatever the browser
-# picked. So every outgoing request loses everything after its host, whoever it goes to.
+# picked. So every outgoing request, and every full URL in a log or exception message, loses everything
+# after its host, whoever it goes to.
 OUTGOING_PATH = re.compile(r"(https?://[^/?#\s]+)[/?#]\S*")
-# urllib3 and requests quote the URL they failed on in the exception message, the former without host.
-URL_IN_ERROR = re.compile(r"((?:with|for) url: )\S+")
+# urllib3 quotes the path it failed on in the exception message, without the host.
+URL_IN_ERROR = re.compile(r"(with url: )\S+")
 # The same values as URL kwargs, wherever they turn up as dict keys.
 SECRET_URL_KWARGS = ("token", "guest_token", "share_hash")
 
@@ -81,16 +84,21 @@ def _filter_keys(data: object) -> None:
             data[key] = "[Filtered]"
 
 
-def _scrub_secrets(data: object) -> object:
+def _scrub_secrets(data: object, *, strip_urls: bool = False) -> object:
     if isinstance(data, str):
+        if strip_urls:
+            data = OUTGOING_PATH.sub(r"\1/[Filtered]", data)
         data = URL_IN_ERROR.sub(r"\1[Filtered]", data)
         return SECRETS_IN_TEXT.sub(lambda match: f"{match['prefix'] or ''}[Filtered]", data)
     if isinstance(data, dict):
-        return {key: "[Filtered]" if key in SECRET_URL_KWARGS else _scrub_secrets(value) for key, value in data.items()}
+        return {
+            key: "[Filtered]" if key in SECRET_URL_KWARGS else _scrub_secrets(value, strip_urls=strip_urls)
+            for key, value in data.items()
+        }
     if isinstance(data, (list, tuple)):
-        return [_scrub_secrets(value) for value in data]
+        return [_scrub_secrets(value, strip_urls=strip_urls) for value in data]
     if isinstance(data, AnnotatedValue):
-        return AnnotatedValue(_scrub_secrets(data.value), data.metadata)
+        return AnnotatedValue(_scrub_secrets(data.value, strip_urls=strip_urls), data.metadata)
     return data
 
 
@@ -119,7 +127,12 @@ def _before_send(event: dict, hint: dict) -> dict:
         _filter_keys(breadcrumb.get("data"))
         if breadcrumb.get("type") == "http":
             _strip_outgoing_url(breadcrumb.get("data") or {})
-    return _scrub_secrets(scrub_mcp_event(event, hint))
+    event = _scrub_secrets(scrub_mcp_event(event, hint))
+    # What code logs or raises; the URL of the request being handled stays readable.
+    for key in ("exception", "logentry", "message", "breadcrumbs", "extra"):
+        if key in event:
+            event[key] = _scrub_secrets(event[key], strip_urls=True)
+    return event
 
 
 def _traces_sampler(sampling_context: dict, *, sample_rate: float) -> float:

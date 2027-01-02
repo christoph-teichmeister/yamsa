@@ -81,3 +81,25 @@ def test_error_events_carry_no_frame_locals_cookies_or_failed_urls(
     assert "ConnectionError" in sentry.of_type("event")
     for name in ("endpoint", "key", "path", "cookie"):
         assert _private(name) not in sentry.sent()
+
+
+@pytest.mark.django_db
+def test_logged_urls_and_endpoints_are_filtered(
+    sentry: CapturingTransport, wsgi: Callable[..., int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _log(*args: object) -> None:
+        url = f"https://push.example.com:99999/wpush/{_private('path')}"
+        logger.info("breadcrumb %s", url)
+        logger.error("push to %s failed", url, extra={"endpoint": _private("extra"), "p256dh": _private("key")})
+        message = f"Failed to parse: {url}"
+        raise ValueError(message)
+
+    monkeypatch.setattr("django.middleware.csrf.CsrfViewMiddleware.process_view", _log)
+
+    wsgi("GET", "/account/login/")
+
+    events = sentry.of_type("event")
+    assert "ValueError" in events
+    assert "https://push.example.com:99999/[Filtered]" in events
+    for name in ("path", "extra", "key"):
+        assert _private(name) not in sentry.sent()
